@@ -1,5 +1,5 @@
 import { bridge as bridge } from '../../core/tauri-bridge.js';
-import { LiquidGlass as LiquidGlass } from './liquid-glass.js';
+import { initGlassEdgeOverlays } from './glass-edge-overlay.js';
 import { applyNavigationMode as applyNavigationMode } from './window-theme.js';
 import { showToast as showToast } from '../misc/ui-components.js';
 import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, setPanoramaTheme as setPanoramaTheme, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
@@ -324,27 +324,9 @@ function applyStartFullscreenValue(enabled) {
 }
 
 function syncLiquidGlassSurfaces(enabled) {
-  const engine = LiquidGlass;
-  if (!engine || !engine.supported) return;
-  const minimalNav = document.body.classList.contains('minimal-nav');
-  const targets = [
-    [document.getElementById('sidebar-toggle-btn'), { depth: 0.8, strength: 0.5, chroma: 0.16, saturate: 1.5, brightness: 1.06 }]
-  ];
-  // SDF 折射只适合胶囊造型；经典侧栏是整块面板，不挂折射层
-  if (minimalNav) {
-    targets.unshift([document.querySelector('.sidebar'), { depth: 0.9, strength: 0.55, chroma: 0.16, saturate: 1.5, brightness: 1.06 }]);
-  } else {
-    const sidebar = document.querySelector('.sidebar');
-    if (sidebar) engine.remove(sidebar);
-  }
-  targets.forEach(([element, options]) => {
-    if (!element) return;
-    if (enabled) {
-      engine.apply(element, options);
-    } else {
-      engine.remove(element);
-    }
-  });
+  // 边缘折射由叠加在玻璃表面内的 canvas 负责：普通 CSS filter 才能绘制 SDF，
+  // backdrop-filter 的 url() 在 WebView2 里不会作画。
+  initGlassEdgeOverlays(!!enabled);
   if (enabled) initGlassSpecular();
 }
 

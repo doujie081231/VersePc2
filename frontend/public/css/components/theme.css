@@ -680,8 +680,8 @@ html[data-liquid-glass] .page.active {
             rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
         ),
         rgba(var(--liquid-rgb), var(--liquid-alpha));
-    backdrop-filter: blur(calc(var(--liquid-blur) * 2)) saturate(1.9) brightness(1.03);
-    -webkit-backdrop-filter: blur(calc(var(--liquid-blur) * 2)) saturate(1.9) brightness(1.03);
+    backdrop-filter: blur(var(--liquid-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--liquid-blur, 0px)) saturate(1.5) brightness(1.04);
     border: 1px solid rgba(255, 255, 255, 0.7);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -711,9 +711,7 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar {
     background: rgba(var(--liquid-rgb), var(--liquid-alpha));
     box-shadow:
         0 22px 48px rgba(0, 0, 0, 0.24),
-        0 6px 16px rgba(0, 0, 0, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.04),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+        0 6px 16px rgba(0, 0, 0, 0.12);
 }
 
 html[data-liquid-glass] body.minimal-nav #app .sidebar > * {
@@ -739,30 +737,7 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
 }
 
 html[data-liquid-glass] body.minimal-nav #app .sidebar::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 1;
-    padding: 7px;
-    background: linear-gradient(150deg,
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(255, 70, 130, 0.12) 14%,
-        rgba(70, 160, 255, 0.12) 30%,
-        rgba(255, 255, 255, 0) 46%,
-        rgba(255, 255, 255, 0) 82%,
-        rgba(255, 255, 255, 0.06) 100%);
-    backdrop-filter: blur(1.5px) saturate(2.2) brightness(1.14) contrast(1.06);
-    -webkit-backdrop-filter: blur(1.5px) saturate(2.2) brightness(1.14) contrast(1.06);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-        inset 0 0 2px 1px rgba(255, 70, 130, 0.16),
-        inset 0 0 2px 1px rgba(70, 160, 255, 0.16);
+    display: none;
 }
 
 html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active),
@@ -798,12 +773,13 @@ html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn.active {
 /* 顶部圆形开关：同一套玻璃材质 */
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab {
     background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
     border-color: transparent;
     color: rgba(255, 255, 255, 0.95);
     box-shadow:
         0 10px 28px rgba(0, 0, 0, 0.25),
-        0 2px 8px rgba(0, 0, 0, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
@@ -818,29 +794,7 @@ html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    padding: 5px;
-    background: linear-gradient(150deg,
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(255, 70, 130, 0.12) 16%,
-        rgba(70, 160, 255, 0.12) 34%,
-        rgba(255, 255, 255, 0) 52%,
-        rgba(255, 255, 255, 0) 82%,
-        rgba(255, 255, 255, 0.06) 100%);
-    backdrop-filter: blur(1.2px) saturate(2.2) brightness(1.14) contrast(1.06);
-    -webkit-backdrop-filter: blur(1.2px) saturate(2.2) brightness(1.14) contrast(1.06);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-        inset 0 0 2px 1px rgba(255, 70, 130, 0.16),
-        inset 0 0 2px 1px rgba(70, 160, 255, 0.16);
+    display: none;
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab svg {
@@ -950,12 +904,9 @@ html[data-liquid-glass] #app .toast {
             rgba(255, 255, 255, 0.01) 45%,
             rgba(255, 255, 255, 0.04) 100%),
         rgba(var(--liquid-rgb), var(--liquid-alpha));
-    backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        inset 1px 0 0 rgba(255, 255, 255, 0.04),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.03),
         0 18px 44px rgba(0, 0, 0, 0.16),
         0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -969,46 +920,42 @@ html[data-liquid-glass] #app .title-bar {
     position: relative;
 }
 
+html[data-liquid-glass] #app .card > *,
+html[data-liquid-glass] #app .stat-card > *,
+html[data-liquid-glass] #app .home-hero > *,
+html[data-liquid-glass] #app .modal-content > *,
+html[data-liquid-glass] #app .toast > *,
+html[data-liquid-glass] #app .title-bar > * {
+    position: relative;
+    z-index: 2;
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab > * {
+    position: relative;
+    z-index: 2;
+}
+
+html[data-liquid-glass] .floating-window-controls > * {
+    position: relative;
+    z-index: 2;
+}
+
 html[data-liquid-glass] #app .card::after,
 html[data-liquid-glass] #app .stat-card::after,
 html[data-liquid-glass] #app .home-hero::after,
 html[data-liquid-glass] #app .modal-content::after,
 html[data-liquid-glass] #app .toast::after,
 html[data-liquid-glass] #app .title-bar::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 1;
-    padding: 9px;
-    background: linear-gradient(150deg,
-        rgba(255, 255, 255, 0.12) 0%,
-        rgba(255, 70, 130, 0.10) 12%,
-        rgba(70, 160, 255, 0.10) 28%,
-        rgba(255, 255, 255, 0) 44%,
-        rgba(255, 255, 255, 0) 82%,
-        rgba(255, 255, 255, 0.06) 100%);
-    backdrop-filter: blur(2px) saturate(2) brightness(1.10) contrast(1.05);
-    -webkit-backdrop-filter: blur(2px) saturate(2) brightness(1.10) contrast(1.05);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-        inset 0 0 3px 1px rgba(255, 70, 130, 0.14),
-        inset 0 0 3px 1px rgba(70, 160, 255, 0.14);
+    display: none;
 }
 
 /* 经典侧栏同样去掉白边/白光，改为同一套玻璃语言；简约胶囊由更高优先级规则覆盖 */
 html[data-liquid-glass] #app .sidebar {
     border-color: transparent;
     background: rgba(var(--liquid-rgb), var(--liquid-alpha));
-    backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
         0 18px 40px rgba(0, 0, 0, 0.14),
         0 6px 16px rgba(0, 0, 0, 0.08);
 }
@@ -1028,8 +975,9 @@ html[data-liquid-glass] #app .sidebar::after {
 /* 顶部窗口按钮：去掉白色描边/高光 */
 html[data-liquid-glass] .floating-window-controls {
     border-color: transparent;
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.03);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.03);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
         0 10px 30px rgba(0, 0, 0, 0.18),
         0 2px 8px rgba(0, 0, 0, 0.08);
 }

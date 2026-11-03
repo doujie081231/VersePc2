@@ -130,8 +130,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
     function syncStyles() {
         const rules = [];
         surfaces.forEach((surface) => {
+            // 叠加层模式只复用 SVG 滤镜做边缘折射，不接管元素自身的 backdrop-filter
+            if (surface.options.overlay) return;
             // 先模糊再位移：色散发生在模糊之后，边缘红蓝彩边不会被高斯模糊抹掉
-            const value = 'blur(calc(var(--glass-blur, 12px) + 8px)) url(#' + surface.filterId + ') saturate(' + surface.options.saturate + ') brightness(' + surface.options.brightness + ')';
+            const value = 'blur(var(--glass-blur, 0px)) url(#' + surface.filterId + ') saturate(' + surface.options.saturate + ') brightness(' + surface.options.brightness + ')';
             const selector = '[data-liquid-glass-ref="' + surface.filterId + '"]';
             rules.push(selector + '{backdrop-filter:' + value + ' !important;-webkit-backdrop-filter:' + value + ' !important;}');
         });
