@@ -6,6 +6,7 @@ import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setW
 import { personalizeState as personalizeState } from './personalize-state.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
 import { syncGlassWallpaperMirror } from './glass-wallpaper-mirror.js';
+import { initGlassSpecular } from './glass-specular.js';
 
 function getPersonalizeState() {
   return personalizeState;
@@ -211,7 +212,7 @@ function syncNoGlassFallback() {
 
 function updateGlassMirror() {
   const st = getPersonalizeState();
-  syncGlassWallpaperMirror(!!(st && st.liquidGlass && st.glassBlur > 0));
+  syncGlassWallpaperMirror(!!(st && st.liquidGlass));
 }
 
 function applyLiquidGlassEffectValue(enabled) {
@@ -325,18 +326,26 @@ function applyStartFullscreenValue(enabled) {
 function syncLiquidGlassSurfaces(enabled) {
   const engine = LiquidGlass;
   if (!engine || !engine.supported) return;
+  const minimalNav = document.body.classList.contains('minimal-nav');
   const targets = [
-    [document.getElementById('sidebar-toggle-btn'), { depth: 0.8, strength: 0.55, blur: 1.4 }]
+    [document.getElementById('sidebar-toggle-btn'), { depth: 0.8, strength: 0.5, chroma: 0.16, saturate: 1.5, brightness: 1.06 }]
   ];
   // SDF 折射只适合胶囊造型；经典侧栏是整块面板，不挂折射层
-  if (document.body.classList.contains('minimal-nav')) {
-    targets.unshift([document.querySelector('.sidebar'), { depth: 0.9, strength: 0.65, blur: 1.6 }]);
+  if (minimalNav) {
+    targets.unshift([document.querySelector('.sidebar'), { depth: 0.9, strength: 0.55, chroma: 0.16, saturate: 1.5, brightness: 1.06 }]);
+  } else {
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar) engine.remove(sidebar);
   }
   targets.forEach(([element, options]) => {
     if (!element) return;
-    if (enabled) engine.apply(element, options);
-    else engine.remove(element);
+    if (enabled) {
+      engine.apply(element, options);
+    } else {
+      engine.remove(element);
+    }
   });
+  if (enabled) initGlassSpecular();
 }
 
 function applyThemeColors(themeName) {

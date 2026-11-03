@@ -702,45 +702,158 @@ html[data-liquid-glass] .page.active {
     );
 }
 
-/* 简约导航栏：去掉液态玻璃的白色描边/高光，改为 SDF 边缘折射；
-   导航项不再铺浅色底，整条胶囊统一为玻璃材质 */
-html[data-liquid-glass] body.minimal-nav .sidebar {
+/* 简约导航栏：iOS 26 Liquid Glass
+   - 透明底 + 定向 specular 高光 + 1px 定向玻璃边缘（不做整圈白边/白底）
+   - ::before 为跟随指针的 glare；::after 为边缘高光
+   - 图标/文字改为白色 + 阴影，保证在深色视频壁纸上的可读性 */
+html[data-liquid-glass] body.minimal-nav #app .sidebar {
     border-color: transparent;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
     box-shadow:
-        0 18px 40px rgba(0, 0, 0, 0.18),
-        0 6px 16px rgba(0, 0, 0, 0.10);
+        0 22px 48px rgba(0, 0, 0, 0.24),
+        0 6px 16px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
-html[data-liquid-glass] body.minimal-nav .sidebar::before,
-html[data-liquid-glass] body.minimal-nav .sidebar::after {
-    display: none;
+html[data-liquid-glass] body.minimal-nav #app .sidebar > * {
+    position: relative;
+    z-index: 2;
 }
 
-html[data-liquid-glass] body.minimal-nav .nav-btn:not(.active),
-html[data-liquid-glass] body.minimal-nav .nav-sub-btn:not(.active) {
+html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(circle 55px at var(--glass-x, 50%) var(--glass-y, 45%),
+            rgba(255, 255, 255, 0.28) 0%,
+            rgba(255, 255, 255, 0.08) 35%,
+            rgba(255, 255, 255, 0) 70%),
+        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+
+html[data-liquid-glass] body.minimal-nav #app .sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    padding: 7px;
+    background: linear-gradient(150deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 70, 130, 0.12) 14%,
+        rgba(70, 160, 255, 0.12) 30%,
+        rgba(255, 255, 255, 0) 46%,
+        rgba(255, 255, 255, 0) 82%,
+        rgba(255, 255, 255, 0.06) 100%);
+    backdrop-filter: blur(1.5px) saturate(2.2) brightness(1.14) contrast(1.06);
+    -webkit-backdrop-filter: blur(1.5px) saturate(2.2) brightness(1.14) contrast(1.06);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+        inset 0 0 2px 1px rgba(255, 70, 130, 0.16),
+        inset 0 0 2px 1px rgba(70, 160, 255, 0.16);
+}
+
+html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active),
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn:not(.active) {
     background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-html[data-liquid-glass] body.minimal-nav .nav-btn:not(.active):hover,
-html[data-liquid-glass] body.minimal-nav .nav-sub-btn:not(.active):hover {
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active) .nav-icon-svg,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn:not(.active) svg {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
-/* 顶部圆形开关同样改为玻璃，不再使用白色渐变/描边 */
+html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active):hover,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn:not(.active):hover {
+    background: rgba(255, 255, 255, 0.10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+html[data-liquid-glass] body.minimal-nav #app .nav-btn.active,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn.active {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 48%),
+        color-mix(in srgb, var(--accent) 82%, transparent);
+    color: var(--accent-text);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.30),
+        0 3px 10px rgba(0, 0, 0, 0.20);
+}
+
+/* 顶部圆形开关：同一套玻璃材质 */
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab {
     background: rgba(var(--liquid-rgb), var(--liquid-alpha));
     border-color: transparent;
+    color: rgba(255, 255, 255, 0.95);
     box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.20),
-        0 2px 6px rgba(0, 0, 0, 0.08);
+        0 10px 28px rgba(0, 0, 0, 0.25),
+        0 2px 8px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
-    display: none;
+    background:
+        radial-gradient(circle 22px at var(--glass-x, 50%) var(--glass-y, 45%),
+            rgba(255, 255, 255, 0.30) 0%,
+            rgba(255, 255, 255, 0.08) 42%,
+            rgba(255, 255, 255, 0) 75%),
+        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 50%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 5px;
+    background: linear-gradient(150deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 70, 130, 0.12) 16%,
+        rgba(70, 160, 255, 0.12) 34%,
+        rgba(255, 255, 255, 0) 52%,
+        rgba(255, 255, 255, 0) 82%,
+        rgba(255, 255, 255, 0.06) 100%);
+    backdrop-filter: blur(1.2px) saturate(2.2) brightness(1.14) contrast(1.06);
+    -webkit-backdrop-filter: blur(1.2px) saturate(2.2) brightness(1.14) contrast(1.06);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+        inset 0 0 2px 1px rgba(255, 70, 130, 0.16),
+        inset 0 0 2px 1px rgba(70, 160, 255, 0.16);
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab svg {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab:hover {
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    background:
+        radial-gradient(circle 30px at var(--glass-x, 50%) var(--glass-y, 45%),
+            rgba(255, 255, 255, 0.32) 0%,
+            rgba(255, 255, 255, 0.06) 48%,
+            rgba(255, 255, 255, 0.01) 78%),
+        rgba(var(--liquid-rgb), calc(var(--liquid-alpha) + 0.08));
 }
 
 /* 深色 / 壁纸深色基底下的液态玻璃：半透明深色底（背景透出）+ 背景折射弯曲，
@@ -816,6 +929,112 @@ html[data-theme="dark"][data-liquid-glass] .modal-content {
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.1),
         0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* iOS 26 Liquid Glass：其他玻璃面板统一材质
+   透明底 + 圆形指针高光 + 定向 specular；去掉整圈白边 */
+html[data-liquid-glass] #app .title-bar,
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .modal-content,
+html[data-liquid-glass] #app .toast {
+    border-color: transparent;
+    background:
+        radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+            rgba(255, 255, 255, calc(0.10 * var(--glass-glare, 0))) 0%,
+            rgba(255, 255, 255, calc(0.02 * var(--glass-glare, 0))) 42%,
+            rgba(255, 255, 255, 0) 70%),
+        linear-gradient(155deg,
+            rgba(255, 255, 255, 0.06) 0%,
+            rgba(255, 255, 255, 0.01) 45%,
+            rgba(255, 255, 255, 0.04) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 1px 0 0 rgba(255, 255, 255, 0.04),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+        0 18px 44px rgba(0, 0, 0, 0.16),
+        0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* 卡片/弹窗/提示：只在边缘做 9px 折射带 + RGB 色散，内部仍走背景虚化 */
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .toast,
+html[data-liquid-glass] #app .title-bar {
+    position: relative;
+}
+
+html[data-liquid-glass] #app .card::after,
+html[data-liquid-glass] #app .stat-card::after,
+html[data-liquid-glass] #app .home-hero::after,
+html[data-liquid-glass] #app .modal-content::after,
+html[data-liquid-glass] #app .toast::after,
+html[data-liquid-glass] #app .title-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    padding: 9px;
+    background: linear-gradient(150deg,
+        rgba(255, 255, 255, 0.12) 0%,
+        rgba(255, 70, 130, 0.10) 12%,
+        rgba(70, 160, 255, 0.10) 28%,
+        rgba(255, 255, 255, 0) 44%,
+        rgba(255, 255, 255, 0) 82%,
+        rgba(255, 255, 255, 0.06) 100%);
+    backdrop-filter: blur(2px) saturate(2) brightness(1.10) contrast(1.05);
+    -webkit-backdrop-filter: blur(2px) saturate(2) brightness(1.10) contrast(1.05);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+        inset 0 0 3px 1px rgba(255, 70, 130, 0.14),
+        inset 0 0 3px 1px rgba(70, 160, 255, 0.14);
+}
+
+/* 经典侧栏同样去掉白边/白光，改为同一套玻璃语言；简约胶囊由更高优先级规则覆盖 */
+html[data-liquid-glass] #app .sidebar {
+    border-color: transparent;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) + 8px)) saturate(1.5) brightness(1.04);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 18px 40px rgba(0, 0, 0, 0.14),
+        0 6px 16px rgba(0, 0, 0, 0.08);
+}
+html[data-liquid-glass] #app .sidebar::before {
+    background:
+        radial-gradient(circle 140px at var(--glass-x, 30%) var(--glass-y, 0%),
+            rgba(255, 255, 255, 0.16) 0%,
+            rgba(255, 255, 255, 0) 70%),
+        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+html[data-liquid-glass] #app .sidebar::after {
+    display: none;
+}
+
+/* 顶部窗口按钮：去掉白色描边/高光 */
+html[data-liquid-glass] .floating-window-controls {
+    border-color: transparent;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 10px 30px rgba(0, 0, 0, 0.18),
+        0 2px 8px rgba(0, 0, 0, 0.08);
+}
+html[data-liquid-glass] .floating-window-controls::before {
+    display: none;
 }
 
 /* 液态玻璃下滑条需要即时反馈：缩短背景过渡，避免拖动透明度时明显滞后 */

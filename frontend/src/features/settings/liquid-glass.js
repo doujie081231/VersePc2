@@ -65,7 +65,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
         const halfW = width / 2;
         const halfH = height / 2;
-        const radius = Math.min(halfW, halfH);
+        const maxRadius = Math.min(halfW, halfH);
+        const requested = Number(options.radius);
+        const radius = Math.min(maxRadius, Number.isFinite(requested) && requested > 0 ? requested : maxRadius);
         const depth = Math.max(2, radius * options.depth);
         const reach = options.strength * radius;
 
@@ -128,8 +130,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
     function syncStyles() {
         const rules = [];
         surfaces.forEach((surface) => {
-            const value = 'url(#' + surface.filterId + ') blur(' + surface.options.blur +
-                'px) saturate(' + surface.options.saturate + ') brightness(' + surface.options.brightness + ')';
+            // 先模糊再位移：色散发生在模糊之后，边缘红蓝彩边不会被高斯模糊抹掉
+            const value = 'blur(calc(var(--glass-blur, 12px) + 8px)) url(#' + surface.filterId + ') saturate(' + surface.options.saturate + ') brightness(' + surface.options.brightness + ')';
             const selector = '[data-liquid-glass-ref="' + surface.filterId + '"]';
             rules.push(selector + '{backdrop-filter:' + value + ' !important;-webkit-backdrop-filter:' + value + ' !important;}');
         });
@@ -222,7 +224,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
             this.width = width;
             this.height = height;
 
-            const map = buildDisplacementMap(width, height, this.options);
+            const radius = parseFloat(getComputedStyle(this.element).borderTopLeftRadius);
+            const map = buildDisplacementMap(width, height, Object.assign({}, this.options, { radius }));
             this.filter.setAttribute('width', width);
             this.filter.setAttribute('height', height);
             this.image.setAttribute('width', width);
