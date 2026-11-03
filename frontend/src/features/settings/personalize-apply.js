@@ -5,6 +5,7 @@ import { showToast as showToast } from '../misc/ui-components.js';
 import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, setPanoramaTheme as setPanoramaTheme, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
 import { personalizeState as personalizeState } from './personalize-state.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
+import { syncGlassWallpaperMirror } from './glass-wallpaper-mirror.js';
 
 function getPersonalizeState() {
   return personalizeState;
@@ -208,12 +209,18 @@ function syncNoGlassFallback() {
   document.documentElement.toggleAttribute('data-no-glass', noGlass);
 }
 
+function updateGlassMirror() {
+  const st = getPersonalizeState();
+  syncGlassWallpaperMirror(!!(st && st.liquidGlass && st.glassBlur > 0));
+}
+
 function applyLiquidGlassEffectValue(enabled) {
   const st = getPersonalizeState();
   if (st) st.liquidGlass = !!enabled;
   document.documentElement.toggleAttribute('data-liquid-glass', !!enabled);
   syncNoGlassFallback();
   syncLiquidGlassSurfaces(!!enabled);
+  updateGlassMirror();
   bridge.store.set('versepc_liquid_glass', enabled ? '1' : '0').catch(() => {});
 }
 
@@ -221,15 +228,18 @@ function applyGlassBlurValue(value) {
   let percent = parseInt(value, 10);
   if (!Number.isFinite(percent)) percent = 30;
   percent = Math.max(0, Math.min(100, percent));
-  // 0-100% 映射到 0-40px 的背景虚化半径
-  const blur = Math.round(percent * 0.4);
+  // 0-100% 映射到 0-100px；视频壁纸是独立图层，直接虚化壁纸层
+  const blur = percent;
   document.documentElement.style.setProperty('--glass-blur', blur + 'px');
   document.documentElement.style.setProperty('--liquid-blur', blur + 'px');
+  // 背景放大一点，避免高虚化时画面边缘出现透明/黑边
+  document.documentElement.style.setProperty('--glass-blur-scale', String(1 + percent / 400));
   // 兼容旧版本：同时保留 px 键；新版本以 _pct 为准
   bridge.store.set('versepc_glass_blur', blur).catch(() => {});
   bridge.store.set('versepc_glass_blur_pct', percent).catch(() => {});
   const st = getPersonalizeState();
   if (st) st.glassBlur = percent;
+  updateGlassMirror();
 }
 
 function applyLiquidGlassOpacityValue(value) {

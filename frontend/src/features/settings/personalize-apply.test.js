@@ -18,6 +18,7 @@ beforeEach(async () => {
   document.documentElement.removeAttribute('data-no-glass');
   document.documentElement.removeAttribute('data-liquid-glass');
   document.documentElement.style.removeProperty('--glass-blur');
+  document.documentElement.style.removeProperty('--glass-blur-scale');
   document.documentElement.style.removeProperty('--liquid-blur');
   document.documentElement.style.removeProperty('--liquid-alpha');
 });
@@ -83,13 +84,15 @@ describe('玻璃与窗口选项', () => {
   it('毛玻璃背景虚化换算为 px 并夹取 0-100%', () => {
     apply.applyGlassBlurValue(50);
     expect(apply.getPersonalizeState().glassBlur).toBe(50);
-    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('20px');
-    expect(document.documentElement.style.getPropertyValue('--liquid-blur')).toBe('20px');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('50px');
+    expect(document.documentElement.style.getPropertyValue('--liquid-blur')).toBe('50px');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur-scale')).toBe('1.125');
     expect(lastStoreSet().args).toEqual({ key: 'versepc_glass_blur_pct', value: 50 });
 
     apply.applyGlassBlurValue(100);
     expect(apply.getPersonalizeState().glassBlur).toBe(100);
-    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('40px');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('100px');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur-scale')).toBe('1.25');
 
     apply.applyGlassBlurValue(-5);
     expect(apply.getPersonalizeState().glassBlur).toBe(0);
@@ -97,7 +100,7 @@ describe('玻璃与窗口选项', () => {
 
     apply.applyGlassBlurValue('abc');
     expect(apply.getPersonalizeState().glassBlur).toBe(30);
-    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('12px');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('30px');
   });
 
   it('液态玻璃透明度换算为 alpha 并写入存储', () => {

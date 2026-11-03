@@ -341,3 +341,19 @@ body.is-mac .title-bar {
     flex: 1;
     overflow: hidden;
 }
+
+/* 液态玻璃镜像画布：把视频/图片壁纸画到 #app 内，玻璃面板才能用
+   backdrop-filter 采样到它；画布本身在内容下方，不参与交互 */
+#glass-wallpaper-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+    display: none;
+}
+
+#glass-wallpaper-canvas.is-active {
+    display: block;
+}

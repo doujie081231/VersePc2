@@ -629,6 +629,18 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
  * 特征：更通透鲜艳（高饱和 + 明亮）、细腻白光高光描边（模拟水晶折射）、柔和内高光。
  * 性能：只覆盖少量大元素，避免大量小元素叠加合成层；开启该模式时关闭动画循环。
  * ========================================================================== */
+/* 液态玻璃开启时，玻璃面板以 #app 为 backdrop 根来采样镜像画布；
+   关闭 content-area / page 的合成层隔离，避免 backdrop 被截断在页面内部 */
+html[data-liquid-glass] .content-area {
+    will-change: auto;
+    animation: none;
+    transform: none;
+}
+html[data-liquid-glass] .page.active {
+    transform: none;
+    backface-visibility: visible;
+}
+
 /* 卡片 / 弹窗 / 提示的液态玻璃：通透底（低透明度让背景透出）+
    背景模糊 + 细腻高光边缘，模拟苹果 Liquid Glass：玻璃本身几乎透明，
    靠折射与描边体现质感。侧边栏与圆形开关按钮的"真折射"由
