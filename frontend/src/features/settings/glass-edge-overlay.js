@@ -30,8 +30,8 @@ function cancelFrame(id) {
 }
 
 function buildMask(width, height, radius) {
-  const band = Math.max(5, Math.min(18, Math.min(width, height) * 0.16));
-  const blur = Math.max(3, band * 0.55);
+  const band = Math.max(4, Math.min(14, Math.min(width, height) * 0.11));
+  const blur = Math.max(3, band * 0.8);
   const rectW = Math.max(1, width - band * 2);
   const rectH = Math.max(1, height - band * 2);
   const rx = Math.max(0, radius - band);
@@ -50,16 +50,17 @@ function makeOverlay(element) {
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-edge-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:inherit;';
+  const shine = element.matches('.floating-window-controls') ? 0.08 : 0.14;
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:inherit;box-shadow:inset 0 0 16px rgba(255,255,255,' + shine + ');';
   element.appendChild(canvas);
 
   const isNav = element.matches('.sidebar, .sidebar-toggle-fab');
   const surface = LiquidGlass.apply(element, {
     overlay: true,
     // 胶囊窄、曲率大，折射强一点就会变成彩虹边；单独收敛
-    depth: isNav ? 0.55 : 1.0,
-    strength: isNav ? 0.22 : 0.38,
-    chroma: isNav ? 0.06 : 0.08,
+    depth: isNav ? 0.42 : 0.75,
+    strength: isNav ? 0.20 : 0.34,
+    chroma: isNav ? 0.055 : 0.07,
     saturate: 1.5,
     brightness: 1.04,
   });

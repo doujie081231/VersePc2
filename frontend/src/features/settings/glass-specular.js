@@ -5,6 +5,7 @@
 
 const GLASS_SELECTOR = [
   '.sidebar',
+  '.sidebar-hover-zone',
   '.sidebar-toggle-fab',
   '.title-bar',
   '.card',
@@ -17,20 +18,32 @@ const GLASS_SELECTOR = [
 
 let initialized = false;
 
+function glareTarget(element) {
+  // 经典导航收起时指针落在 hover 感应区，光晕仍应作用在侧栏上
+  if (element.classList.contains('sidebar-hover-zone')) {
+    return document.querySelector('.sidebar');
+  }
+  return element;
+}
+
 function resetGlare(element) {
-  element.style.setProperty('--glass-glare', '0');
-  element.style.removeProperty('--glass-x');
-  element.style.removeProperty('--glass-y');
+  const target = glareTarget(element);
+  if (!target) return;
+  target.style.setProperty('--glass-glare', '0');
+  target.style.removeProperty('--glass-x');
+  target.style.removeProperty('--glass-y');
 }
 
 function updateGlare(element, event) {
-  const rect = element.getBoundingClientRect();
+  const target = glareTarget(element);
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const x = ((event.clientX - rect.left) / rect.width) * 100;
   const y = ((event.clientY - rect.top) / rect.height) * 100;
-  element.style.setProperty('--glass-glare', '1');
-  element.style.setProperty('--glass-x', Math.max(0, Math.min(100, x)).toFixed(1) + '%');
-  element.style.setProperty('--glass-y', Math.max(0, Math.min(100, y)).toFixed(1) + '%');
+  target.style.setProperty('--glass-glare', '1');
+  target.style.setProperty('--glass-x', Math.max(0, Math.min(100, x)).toFixed(1) + '%');
+  target.style.setProperty('--glass-y', Math.max(0, Math.min(100, y)).toFixed(1) + '%');
 }
 
 /// 全局只需初始化一次；卡片/弹窗动态出现也能被事件委托覆盖。
@@ -50,7 +63,8 @@ function initGlassSpecular() {
     const element = event.target.closest(GLASS_SELECTOR);
     if (!element) return;
     const next = event.relatedTarget;
-    if (next instanceof Node && element.contains(next)) return;
+    const target = glareTarget(element);
+    if (next instanceof Node && target && target.contains(next)) return;
     resetGlare(element);
   }, { passive: true });
 }
