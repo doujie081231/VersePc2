@@ -326,11 +326,11 @@ function syncLiquidGlassSurfaces(enabled) {
   const engine = LiquidGlass;
   if (!engine || !engine.supported) return;
   const targets = [
-    [document.getElementById('sidebar-toggle-btn'), { depth: 0.5, strength: 0.3, blur: 1.2 }]
+    [document.getElementById('sidebar-toggle-btn'), { depth: 0.8, strength: 0.55, blur: 1.4 }]
   ];
   // SDF 折射只适合胶囊造型；经典侧栏是整块面板，不挂折射层
   if (document.body.classList.contains('minimal-nav')) {
-    targets.unshift([document.querySelector('.sidebar'), { depth: 0.5, strength: 0.34, blur: 1.5 }]);
+    targets.unshift([document.querySelector('.sidebar'), { depth: 0.9, strength: 0.65, blur: 1.6 }]);
   }
   targets.forEach(([element, options]) => {
     if (!element) return;

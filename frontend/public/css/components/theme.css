@@ -702,6 +702,47 @@ html[data-liquid-glass] .page.active {
     );
 }
 
+/* 简约导航栏：去掉液态玻璃的白色描边/高光，改为 SDF 边缘折射；
+   导航项不再铺浅色底，整条胶囊统一为玻璃材质 */
+html[data-liquid-glass] body.minimal-nav .sidebar {
+    border-color: transparent;
+    box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.18),
+        0 6px 16px rgba(0, 0, 0, 0.10);
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar::before,
+html[data-liquid-glass] body.minimal-nav .sidebar::after {
+    display: none;
+}
+
+html[data-liquid-glass] body.minimal-nav .nav-btn:not(.active),
+html[data-liquid-glass] body.minimal-nav .nav-sub-btn:not(.active) {
+    background: transparent;
+}
+
+html[data-liquid-glass] body.minimal-nav .nav-btn:not(.active):hover,
+html[data-liquid-glass] body.minimal-nav .nav-sub-btn:not(.active):hover {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+/* 顶部圆形开关同样改为玻璃，不再使用白色渐变/描边 */
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab {
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+    border-color: transparent;
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.20),
+        0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
+    display: none;
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab:hover {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
 /* 深色 / 壁纸深色基底下的液态玻璃：半透明深色底（背景透出）+ 背景折射弯曲，
    深色下比浅色略实以保证文字可读性 */
 [data-liquid-glass] #app.wp-light .sidebar,
