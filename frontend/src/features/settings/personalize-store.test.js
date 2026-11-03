@@ -13,8 +13,10 @@ let state;
 const STORE_VALUES = {
   versepc_theme: 'dark',
   versepc_wallpaper: 'starry',
-  versepc_glass_effect: '1',
+  versepc_glass_blur: '28',
+  versepc_glass_blur_pct: '60',
   versepc_liquid_glass: '0',
+  versepc_liquid_glass_opacity: '20',
   versepc_nav_width: '200',
   versepc_window_remember_size: '0',
   versepc_window_start_fullscreen: '1',
@@ -45,8 +47,9 @@ describe('loadPersonalizeStateIntoStore', () => {
     const st = state.getPersonalizeState();
     expect(st.theme).toBe('dark');
     expect(st.wallpaper).toBe('panorama');
-    expect(st.glassEffect).toBe(true);
+    expect(st.glassBlur).toBe(60);
     expect(st.liquidGlass).toBe(false);
+    expect(st.liquidGlassOpacity).toBe(20);
     expect(st.navWidth).toBe(160);
     expect(st.rememberWindowSize).toBe(false);
     expect(st.startFullscreen).toBe(true);
@@ -59,8 +62,23 @@ describe('loadPersonalizeStateIntoStore', () => {
     const st = state.getPersonalizeState();
     expect(st.theme).toBe('light');
     expect(st.wallpaper).toBe('none');
+    expect(st.glassBlur).toBe(30);
+    expect(st.liquidGlassOpacity).toBe(50);
     expect(st.navWidth).toBe(80);
     expect(st.rememberWindowSize).toBe(true);
+  });
+
+  it('只有旧版 0-40px 键时迁移为百分比', async () => {
+    resetTauriMock();
+    installTauriMock({
+      commands: {
+        store_get: ({ key }) => (key === 'versepc_glass_blur' ? '20' : null),
+        store_set: true,
+        store_delete: true,
+      },
+    });
+    await store.loadPersonalizeStateIntoStore();
+    expect(state.getPersonalizeState().glassBlur).toBe(50);
   });
 });
 
@@ -69,7 +87,8 @@ describe('savePersonalizeSettings', () => {
     const st = state.getPersonalizeState();
     st.theme = 'dark';
     st.wallpaper = 'panorama';
-    st.glassEffect = true;
+    st.glassBlur = 40;
+    st.liquidGlassOpacity = 30;
     st.hideNavLabels = true;
     st.navWidth = 120;
 
@@ -82,7 +101,9 @@ describe('savePersonalizeSettings', () => {
 
     expect(values.versepc_theme).toBe('dark');
     expect(values.versepc_wallpaper).toBe('panorama');
-    expect(values.versepc_glass_effect).toBe('1');
+    expect(values.versepc_glass_blur_pct).toBe(40);
+    expect(values.versepc_glass_blur).toBe(16);
+    expect(values.versepc_liquid_glass_opacity).toBe(30);
     expect(values.versepc_nav_hide_labels).toBe('1');
     expect(values.versepc_nav_width).toBe(120);
     expect(JSON.parse(values.versepc_personalize_settings)).toMatchObject({

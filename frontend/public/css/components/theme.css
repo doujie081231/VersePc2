@@ -245,25 +245,30 @@
     border-radius: 4px;
 }
 
+/* 壁纸模式的液态玻璃底色：深色玻璃保证浅色壁纸上的文字可读 */
+#app.wp-light {
+    --liquid-rgb: 26, 27, 32;
+}
+#app.wp-dark {
+    --liquid-rgb: 18, 19, 24;
+}
+
 #app.wp-light .sidebar {
     background: rgba(20, 20, 20, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-light .card {
     background: rgba(20, 20, 20, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-light .title-bar {
     background: rgba(20, 20, 20, 0.8);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-light .nav-item {
@@ -336,23 +341,20 @@
 
 #app.wp-light .stat-card {
     background: rgba(20, 20, 20, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-light .home-hero {
     background: linear-gradient(135deg, rgba(20, 20, 20, 0.75), rgba(30, 30, 30, 0.6));
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-light .toast {
     background: rgba(20, 20, 20, 0.85);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-light .mod-item,
@@ -372,30 +374,26 @@
 #app.wp-light .java-item,
 #app.wp-light .java-download-item {
     background: rgba(20, 20, 20, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark .sidebar {
     background: rgba(10, 10, 10, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark .card {
     background: rgba(10, 10, 10, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark .title-bar {
     background: rgba(10, 10, 10, 0.8);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark input,
@@ -427,23 +425,20 @@
 
 #app.wp-dark .stat-card {
     background: rgba(10, 10, 10, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark .home-hero {
     background: linear-gradient(135deg, rgba(10, 10, 10, 0.75), rgba(20, 20, 20, 0.6));
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark .toast {
     background: rgba(10, 10, 10, 0.85);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 #app.wp-dark .mod-item,
@@ -463,16 +458,15 @@
 #app.wp-dark .java-item,
 #app.wp-dark .java-download-item {
     background: rgba(10, 10, 10, 0.75);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    contain: paint;
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 /* 全景模式下自定义下拉框适配 */
 #app.wp-light .custom-select-dropdown,
 #app.wp-dark .custom-select-dropdown {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
@@ -629,7 +623,8 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
 /* ============================================================================
  * 液态玻璃效果（Liquid Glass）
  * ----------------------------------------------------------------------------
- * 与"毛玻璃效果"（data-no-glass）相互独立，可同时开启。
+ * 整体透明度由 --liquid-alpha 控制（1=不透明，0=完全透明），背景虚化由
+ * --liquid-blur 控制；两者组合即可得到从纯色面板到磨砂玻璃再到全透明的效果。
  * 作用范围：仅限重要界面的大块元素（标题栏 / 侧边栏 / 卡片 / 首页 / 弹窗 / 提示）。
  * 特征：更通透鲜艳（高饱和 + 明亮）、细腻白光高光描边（模拟水晶折射）、柔和内高光。
  * 性能：只覆盖少量大元素，避免大量小元素叠加合成层；开启该模式时关闭动画循环。
@@ -644,13 +639,15 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
 [data-liquid-glass] .home-hero,
 [data-liquid-glass] .modal-content,
 [data-liquid-glass] .toast {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.16) 0%,
-        rgba(240, 243, 249, 0.10) 100%
-    );
-    backdrop-filter: blur(10px) saturate(1.6) brightness(1.05);
-    -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(1.05);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.05);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.05);
     border: 1px solid rgba(255, 255, 255, 0.5);
     box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.18),
@@ -658,20 +655,21 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
         inset -2px -2px 0 -2px rgba(255, 255, 255, 0.6),
         inset 0 -3px 4px 0 rgba(0, 0, 0, 0.06),
         0 8px 24px rgba(0, 0, 0, 0.12);
-    contain: paint;
 }
 
 /* 侧边栏专属液态玻璃：通透半透明底（背景透出）+ 亮白边缘高光，
    顶部斜向镜面反光由 ::before 叠加。胶囊的定位/形状由 layout.css 统一控制，
    此处只调整玻璃质感，不得覆盖 position / 圆角 */
 [data-liquid-glass] .sidebar {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.20) 0%,
-        rgba(240, 243, 249, 0.12) 100%
-    );
-    backdrop-filter: blur(28px) saturate(1.9) brightness(1.03);
-    -webkit-backdrop-filter: blur(28px) saturate(1.9) brightness(1.03);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(calc(var(--liquid-blur) * 2)) saturate(1.9) brightness(1.03);
+    -webkit-backdrop-filter: blur(calc(var(--liquid-blur) * 2)) saturate(1.9) brightness(1.03);
     border: 1px solid rgba(255, 255, 255, 0.7);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -697,13 +695,15 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
 [data-liquid-glass] #app.wp-light .sidebar,
 [data-liquid-glass] #app.wp-light .home-hero,
 [data-liquid-glass] #app.wp-light .title-bar {
-    background: linear-gradient(
-        135deg,
-        rgba(24, 24, 28, 0.42),
-        rgba(24, 24, 28, 0.30)
-    );
-    backdrop-filter: blur(12px) saturate(1.6) brightness(1.02);
-    -webkit-backdrop-filter: blur(12px) saturate(1.6) brightness(1.02);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.02);
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -713,13 +713,15 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
 [data-liquid-glass] #app.wp-light .stat-card,
 [data-liquid-glass] #app.wp-light .toast,
 [data-liquid-glass] #app.wp-light .modal-content {
-    background: linear-gradient(
-        180deg,
-        rgba(30, 31, 36, 0.55) 0%,
-        rgba(24, 25, 30, 0.42) 100%
-    );
-    backdrop-filter: blur(12px) saturate(1.5) brightness(1.02);
-    -webkit-backdrop-filter: blur(12px) saturate(1.5) brightness(1.02);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -730,13 +732,15 @@ html[data-no-glass]:not([data-liquid-glass]) .sidebar {
 html[data-theme="dark"][data-liquid-glass] .sidebar,
 html[data-theme="dark"][data-liquid-glass] .home-hero,
 html[data-theme="dark"][data-liquid-glass] .title-bar {
-    background: linear-gradient(
-        135deg,
-        rgba(18, 18, 22, 0.45),
-        rgba(18, 18, 22, 0.32)
-    );
-    backdrop-filter: blur(12px) saturate(1.5) brightness(1.02);
-    -webkit-backdrop-filter: blur(12px) saturate(1.5) brightness(1.02);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.1),
@@ -746,17 +750,29 @@ html[data-theme="dark"][data-liquid-glass] .card,
 html[data-theme="dark"][data-liquid-glass] .stat-card,
 html[data-theme="dark"][data-liquid-glass] .toast,
 html[data-theme="dark"][data-liquid-glass] .modal-content {
-    background: linear-gradient(
-        180deg,
-        rgba(28, 29, 34, 0.6) 0%,
-        rgba(20, 21, 26, 0.46) 100%
-    );
-    backdrop-filter: blur(12px) saturate(1.5) brightness(1.02);
-    -webkit-backdrop-filter: blur(12px) saturate(1.5) brightness(1.02);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.1),
         0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* 液态玻璃下滑条需要即时反馈：缩短背景过渡，避免拖动透明度时明显滞后 */
+[data-liquid-glass] #app .card,
+[data-liquid-glass] #app .title-bar,
+[data-liquid-glass] #app .stat-card,
+[data-liquid-glass] #app .home-hero,
+[data-liquid-glass] #app .modal-content,
+[data-liquid-glass] #app .toast {
+    transition: background 0.12s ease;
 }
 
 /* 游戏运行时：液态玻璃也关闭，避免运行时抢占 GPU 合成资源 */

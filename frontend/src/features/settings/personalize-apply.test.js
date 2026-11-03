@@ -17,6 +17,9 @@ beforeEach(async () => {
   document.body.removeAttribute('style');
   document.documentElement.removeAttribute('data-no-glass');
   document.documentElement.removeAttribute('data-liquid-glass');
+  document.documentElement.style.removeProperty('--glass-blur');
+  document.documentElement.style.removeProperty('--liquid-blur');
+  document.documentElement.style.removeProperty('--liquid-alpha');
 });
 
 afterEach(() => {
@@ -67,11 +70,48 @@ describe('导航栏名称', () => {
 });
 
 describe('玻璃与窗口选项', () => {
-  it('毛玻璃开关切换 data-no-glass', () => {
-    apply.applyGlassEffectValue(false);
-    expect(document.documentElement.hasAttribute('data-no-glass')).toBe(true);
-    apply.applyGlassEffectValue(true);
+  it('液态玻璃关闭时回退纯色面板', () => {
+    apply.applyLiquidGlassEffectValue(true);
+    expect(document.documentElement.hasAttribute('data-liquid-glass')).toBe(true);
     expect(document.documentElement.hasAttribute('data-no-glass')).toBe(false);
+
+    apply.applyLiquidGlassEffectValue(false);
+    expect(document.documentElement.hasAttribute('data-liquid-glass')).toBe(false);
+    expect(document.documentElement.hasAttribute('data-no-glass')).toBe(true);
+  });
+
+  it('毛玻璃背景虚化换算为 px 并夹取 0-100%', () => {
+    apply.applyGlassBlurValue(50);
+    expect(apply.getPersonalizeState().glassBlur).toBe(50);
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('20px');
+    expect(document.documentElement.style.getPropertyValue('--liquid-blur')).toBe('20px');
+    expect(lastStoreSet().args).toEqual({ key: 'versepc_glass_blur_pct', value: 50 });
+
+    apply.applyGlassBlurValue(100);
+    expect(apply.getPersonalizeState().glassBlur).toBe(100);
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('40px');
+
+    apply.applyGlassBlurValue(-5);
+    expect(apply.getPersonalizeState().glassBlur).toBe(0);
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('0px');
+
+    apply.applyGlassBlurValue('abc');
+    expect(apply.getPersonalizeState().glassBlur).toBe(30);
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('12px');
+  });
+
+  it('液态玻璃透明度换算为 alpha 并写入存储', () => {
+    apply.applyLiquidGlassOpacityValue(50);
+    expect(document.documentElement.style.getPropertyValue('--liquid-alpha')).toBe('0.5');
+    expect(apply.getPersonalizeState().liquidGlassOpacity).toBe(50);
+    expect(lastStoreSet().args).toEqual({ key: 'versepc_liquid_glass_opacity', value: 50 });
+
+    apply.applyLiquidGlassOpacityValue(0);
+    expect(document.documentElement.style.getPropertyValue('--liquid-alpha')).toBe('1');
+    apply.applyLiquidGlassOpacityValue(100);
+    expect(document.documentElement.style.getPropertyValue('--liquid-alpha')).toBe('0');
+    apply.applyLiquidGlassOpacityValue(150);
+    expect(apply.getPersonalizeState().liquidGlassOpacity).toBe(100);
   });
 
   it('窗口记忆关闭时清理旧尺寸', () => {

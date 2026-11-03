@@ -9,7 +9,7 @@ import { decodeFileBuffer } from '../../core/utils.js';
 import { applyThemeByName } from '../../features/launch/launch-settings.js';
 import { showToast, showConfirmDialog } from '../../features/misc/ui-components.js';
 import { applyCustomThemeColor, setCustomThemeMode } from '../../features/settings/custom-theme.js';
-import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassEffectValue, applyLiquidGlassEffectValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
+import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassBlurValue, applyLiquidGlassEffectValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
 import { showGlobalDownloadProgress, hideGlobalDownloadProgress } from '../../features/settings/wallpaper-engine.js';
 
 import { personalizeState } from '../../features/settings/personalize-state.js';
@@ -446,11 +446,14 @@ const PageSettingsPersonalize = (function () {
       state() { return personalizeState; }
     },
     methods: {
-      onGlassChange(enabled) {
-        if (typeof applyGlassEffectValue === 'function') applyGlassEffectValue(enabled);
+      onGlassBlurInput(value) {
+        if (typeof applyGlassBlurValue === 'function') applyGlassBlurValue(value);
       },
       onLiquidChange(enabled) {
         if (typeof applyLiquidGlassEffectValue === 'function') applyLiquidGlassEffectValue(enabled);
+      },
+      onLiquidGlassOpacityInput(value) {
+        if (typeof applyLiquidGlassOpacityValue === 'function') applyLiquidGlassOpacityValue(value);
       },
       onMinimalNavChange(enabled) {
         if (typeof applyMinimalNavValue === 'function') applyMinimalNavValue(enabled);
@@ -473,17 +476,22 @@ const PageSettingsPersonalize = (function () {
             <h3>视觉效果</h3>
             <div class="form-group">
               <label class="checkbox-label">
-                <input type="checkbox" id="setting-glass-effect" :checked="state.glassEffect" @change="onGlassChange($event.target.checked)">
-                <span>毛玻璃效果</span>
-              </label>
-              <span class="form-hint">开启后界面元素将呈现半透明毛玻璃质感，关闭可提升性能</span>
-            </div>
-            <div class="form-group">
-              <label class="checkbox-label">
                 <input type="checkbox" id="setting-liquid-glass" :checked="state.liquidGlass" @change="onLiquidChange($event.target.checked)">
                 <span>液态玻璃效果</span>
               </label>
-              <span class="form-hint">更通透鲜艳的水晶质感，仅作用于标题栏、侧边栏、卡片、弹窗等重要区域</span>
+              <span class="form-hint">更通透鲜艳的水晶质感，仅作用于标题栏、侧边栏、卡片、弹窗等重要区域；开启后可调节背景虚化与玻璃透明度</span>
+            </div>
+            <div class="form-group glass-sub-options" v-show="state.liquidGlass">
+              <label>背景虚化 <span id="glass-blur-value">{{ state.glassBlur }}%</span></label>
+              <input type="range" id="setting-glass-blur" class="wallpaper-slider" min="0" max="100" step="1"
+                     :value="state.glassBlur" @input="onGlassBlurInput($event.target.value)">
+              <span class="form-hint">0% 不虚化，100% 最大虚化，默认 30%</span>
+            </div>
+            <div class="form-group glass-sub-options" v-show="state.liquidGlass">
+              <label>玻璃透明度 <span id="liquid-glass-opacity-value">{{ state.liquidGlassOpacity }}%</span></label>
+              <input type="range" id="setting-liquid-glass-opacity" class="wallpaper-slider" min="0" max="100" step="1"
+                     :value="state.liquidGlassOpacity" @input="onLiquidGlassOpacityInput($event.target.value)">
+              <span class="form-hint">0% 完全不透明，100% 完全透明，默认 50%</span>
             </div>
             <div class="form-group">
               <label class="checkbox-label">

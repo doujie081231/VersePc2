@@ -48,6 +48,11 @@
     --accent-text: #ffffff;
     --accent-ink: #1a1a1a;
     --bg-glass: rgba(245, 245, 247, 0.85);
+    /* 玻璃材质参数：背景虚化 / 液态玻璃整体透明度 */
+    --glass-blur: 12px;
+    --liquid-alpha: 1;
+    --liquid-blur: 12px;
+    --liquid-rgb: 240, 243, 249;
     --bg-card-glass: rgba(250, 250, 250, 0.7);
     --accent-rgb: 26, 26, 26;
     --green: #0f6e33;
@@ -175,8 +180,8 @@ body {
 .title-bar {
     height: var(--titlebar-height);
     background: var(--bg-glass);
-    backdrop-filter: blur(4px) saturate(1.2);
-    -webkit-backdrop-filter: blur(4px) saturate(1.2);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -2,7 +2,7 @@ import { bridge as bridge } from '../../core/tauri-bridge.js';
 import { applyThemeByName as applyThemeByName } from '../launch/launch-settings.js';
 import { showToast as showToast, showConfirmDialog as showConfirmDialog } from '../misc/ui-components.js';
 import { clearCustomThemeVars as clearCustomThemeVars, syncCustomThemeColorUI as syncCustomThemeColorUI } from './custom-theme.js';
-import { getPersonalizeState, applyWallpaperByName, applyGlassEffectValue, applyLiquidGlassEffectValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue } from './personalize-apply.js';
+import { getPersonalizeState, applyWallpaperByName, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue } from './personalize-apply.js';
 import { _updateCustomImagePreview } from './personalize-wallpaper.js';
 
 async function loadWallpaperSubState() {
@@ -42,11 +42,13 @@ async function loadPersonalizeStateIntoStore() {
     if (saved) legacy = JSON.parse(saved);
   } catch (e) { /* 忽略旧数据解析错误 */ }
 
-  const [savedTheme, savedWallpaper, glassSaved, liquidGlassSaved, customColor, customLight, weWallpaperSaved, navMinimalSaved, navHideLabelsSaved, navAutoCollapseSaved, navWidthSaved, rememberWindowSizeSaved, startFullscreenSaved] = await Promise.all([
+  const [savedTheme, savedWallpaper, glassBlurSaved, glassBlurPctSaved, liquidGlassSaved, liquidGlassOpacitySaved, customColor, customLight, weWallpaperSaved, navMinimalSaved, navHideLabelsSaved, navAutoCollapseSaved, navWidthSaved, rememberWindowSizeSaved, startFullscreenSaved] = await Promise.all([
     bridge?.store?.get('versepc_theme'),
     bridge?.store?.get('versepc_wallpaper'),
-    bridge?.store?.get('versepc_glass_effect'),
+    bridge?.store?.get('versepc_glass_blur'),
+    bridge?.store?.get('versepc_glass_blur_pct'),
     bridge?.store?.get('versepc_liquid_glass'),
+    bridge?.store?.get('versepc_liquid_glass_opacity'),
     bridge?.store?.get('versepc_custom_theme_color'),
     bridge?.store?.get('versepc_custom_theme_light'),
     bridge?.store?.get('versepc_we_wallpaper'),
@@ -71,15 +73,25 @@ async function loadPersonalizeStateIntoStore() {
   if (wpName === 'starry') wpName = 'panorama';
   st.wallpaper = wpName;
 
-  // ── 毛玻璃：单项键优先，其次旧复合键 ──
-  st.glassEffect = glassSaved !== null && glassSaved !== undefined
-    ? (glassSaved === '1' || glassSaved === true)
-    : (legacy && legacy.glassEffect !== undefined ? !!legacy.glassEffect : false);
-
   // ── 液态玻璃：单项键优先，其次旧复合键 ──
   st.liquidGlass = liquidGlassSaved !== null && liquidGlassSaved !== undefined
     ? (liquidGlassSaved === '1' || liquidGlassSaved === true)
     : (legacy && legacy.liquidGlass !== undefined ? !!legacy.liquidGlass : false);
+
+  // ── 毛玻璃背景虚化：0-100%，默认 30%；兼容旧版 0-40px 键 ──
+  const savedGlassBlurPct = parseInt(glassBlurPctSaved, 10);
+  const savedGlassBlurPx = parseInt(glassBlurSaved, 10);
+  st.glassBlur = Number.isFinite(savedGlassBlurPct)
+    ? Math.max(0, Math.min(100, savedGlassBlurPct))
+    : (Number.isFinite(savedGlassBlurPx)
+      ? Math.max(0, Math.min(100, Math.round(savedGlassBlurPx / 40 * 100)))
+      : 30);
+
+  // ── 液态玻璃透明度：默认 50%，范围 0-100 ──
+  const savedLiquidGlassOpacity = parseInt(liquidGlassOpacitySaved, 10);
+  st.liquidGlassOpacity = Number.isFinite(savedLiquidGlassOpacity)
+    ? Math.max(0, Math.min(100, savedLiquidGlassOpacity))
+    : 50;
 
   // ── 简约导航栏：默认关闭（使用经典侧栏） ──
   st.minimalNav = navMinimalSaved !== null && navMinimalSaved !== undefined
@@ -134,8 +146,9 @@ async function savePersonalizeSettings() {
     ? {
         theme: st.theme,
         wallpaper: st.wallpaper,
-        glassEffect: st.glassEffect,
+        glassBlur: st.glassBlur,
         liquidGlass: st.liquidGlass,
+        liquidGlassOpacity: st.liquidGlassOpacity,
         minimalNav: st.minimalNav,
         hideNavLabels: st.hideNavLabels,
         autoCollapseNav: st.autoCollapseNav,
@@ -149,8 +162,9 @@ async function savePersonalizeSettings() {
     : {
         theme: document.querySelector('.theme-option.active')?.dataset.theme || 'light',
         wallpaper: document.querySelector('.wallpaper-option.active')?.dataset.wallpaper || 'none',
-        glassEffect: document.getElementById('setting-glass-effect')?.checked ?? false,
+        glassBlur: Number(document.getElementById('setting-glass-blur')?.value ?? 30),
         liquidGlass: document.getElementById('setting-liquid-glass')?.checked ?? false,
+        liquidGlassOpacity: Number(document.getElementById('setting-liquid-glass-opacity')?.value ?? 50),
         minimalNav: document.getElementById('setting-minimal-nav')?.checked ?? false,
         hideNavLabels: document.getElementById('setting-nav-hide-labels')?.checked ?? false,
         autoCollapseNav: document.getElementById('setting-nav-auto-collapse')?.checked ?? false,
@@ -166,8 +180,10 @@ async function savePersonalizeSettings() {
     // 同步写入单项键，保证"保存设置"与实时修改的单项键一致，重启后以单项键为准
     await bridge.store.set('versepc_theme', settings.theme);
     await bridge.store.set('versepc_wallpaper', settings.wallpaper);
-    await bridge.store.set('versepc_glass_effect', settings.glassEffect ? '1' : '0');
+    await bridge.store.set('versepc_glass_blur', Math.round((Number(settings.glassBlur) || 0) * 0.4));
+    await bridge.store.set('versepc_glass_blur_pct', Number(settings.glassBlur) || 0);
     await bridge.store.set('versepc_liquid_glass', settings.liquidGlass ? '1' : '0');
+    await bridge.store.set('versepc_liquid_glass_opacity', Number(settings.liquidGlassOpacity) || 0);
     await bridge.store.set('versepc_nav_minimal', settings.minimalNav ? '1' : '0');
     await bridge.store.set('versepc_nav_hide_labels', settings.hideNavLabels ? '1' : '0');
     await bridge.store.set('versepc_nav_auto_collapse', settings.autoCollapseNav ? '1' : '0');
@@ -188,8 +204,9 @@ async function resetPersonalizeSettings() {
   if (st) {
     st.theme = 'light';
     st.wallpaper = 'none';
-    st.glassEffect = false;
+    st.glassBlur = 30;
     st.liquidGlass = false;
+    st.liquidGlassOpacity = 50;
     st.minimalNav = false;
     st.hideNavLabels = false;
     st.autoCollapseNav = false;
@@ -210,8 +227,9 @@ async function resetPersonalizeSettings() {
 
   await applyThemeByName('light');
   await applyWallpaperByName('none');
-  applyGlassEffectValue(false);
+  applyGlassBlurValue(30);
   applyLiquidGlassEffectValue(false);
+  applyLiquidGlassOpacityValue(50);
   applyMinimalNavValue(false);
   applyHideNavLabelsValue(false);
   applyAutoCollapseNavValue(false);
@@ -226,8 +244,9 @@ async function resetPersonalizeSettings() {
     await bridge.store.set('versepc_personalize_settings', JSON.stringify({
       theme: 'light',
       wallpaper: 'none',
-      glassEffect: false,
+      glassBlur: 30,
       liquidGlass: false,
+      liquidGlassOpacity: 50,
       minimalNav: false,
       hideNavLabels: false,
       autoCollapseNav: false,
@@ -248,8 +267,10 @@ async function resetPersonalizeSettings() {
     await bridge.store.delete('versepc_custom_image');
     await bridge.store.delete('versepc_custom_video');
     await bridge.store.set('versepc_panorama_theme', 'overworld');
-    await bridge.store.set('versepc_glass_effect', '0');
+    await bridge.store.set('versepc_glass_blur', 12);
+    await bridge.store.set('versepc_glass_blur_pct', 30);
     await bridge.store.set('versepc_liquid_glass', '0');
+    await bridge.store.set('versepc_liquid_glass_opacity', 50);
     await bridge.store.set('versepc_nav_minimal', '0');
     await bridge.store.set('versepc_nav_hide_labels', '0');
     await bridge.store.set('versepc_nav_auto_collapse', '0');
@@ -275,8 +296,9 @@ async function loadPersonalizeSettings() {
   // 应用效果（引擎/根节点属性/持久化由核心函数负责）
   await applyThemeByName(st.theme);
   await applyWallpaperByName(st.wallpaper);
-  applyGlassEffectValue(st.glassEffect);
+  applyGlassBlurValue(st.glassBlur);
   applyLiquidGlassEffectValue(st.liquidGlass);
+  applyLiquidGlassOpacityValue(st.liquidGlassOpacity);
   applyMinimalNavValue(st.minimalNav);
   applyHideNavLabelsValue(st.hideNavLabels);
   applyAutoCollapseNavValue(st.autoCollapseNav);

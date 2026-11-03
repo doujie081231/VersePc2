@@ -201,27 +201,47 @@ function applyPanoramaFollowValue(enabled) {
   if (st) st.panoramaFollow = !!enabled;
 }
 
-function applyGlassEffectValue(enabled) {
-  if (enabled) {
-    document.documentElement.removeAttribute('data-no-glass');
-  } else {
-    document.documentElement.setAttribute('data-no-glass', '');
-  }
-  bridge.store.set('versepc_glass_effect', enabled ? '1' : '0').catch(() => {});
+// 仅液态玻璃一个总开关：关闭时回退到纯色面板（data-no-glass）。
+function syncNoGlassFallback() {
   const st = getPersonalizeState();
-  if (st) st.glassEffect = !!enabled;
+  const noGlass = !(st && st.liquidGlass);
+  document.documentElement.toggleAttribute('data-no-glass', noGlass);
 }
 
 function applyLiquidGlassEffectValue(enabled) {
-  if (enabled) {
-    document.documentElement.setAttribute('data-liquid-glass', '');
-  } else {
-    document.documentElement.removeAttribute('data-liquid-glass');
-  }
-  syncLiquidGlassSurfaces(enabled);
-  bridge.store.set('versepc_liquid_glass', enabled ? '1' : '0').catch(() => {});
   const st = getPersonalizeState();
   if (st) st.liquidGlass = !!enabled;
+  document.documentElement.toggleAttribute('data-liquid-glass', !!enabled);
+  syncNoGlassFallback();
+  syncLiquidGlassSurfaces(!!enabled);
+  bridge.store.set('versepc_liquid_glass', enabled ? '1' : '0').catch(() => {});
+}
+
+function applyGlassBlurValue(value) {
+  let percent = parseInt(value, 10);
+  if (!Number.isFinite(percent)) percent = 30;
+  percent = Math.max(0, Math.min(100, percent));
+  // 0-100% 映射到 0-40px 的背景虚化半径
+  const blur = Math.round(percent * 0.4);
+  document.documentElement.style.setProperty('--glass-blur', blur + 'px');
+  document.documentElement.style.setProperty('--liquid-blur', blur + 'px');
+  // 兼容旧版本：同时保留 px 键；新版本以 _pct 为准
+  bridge.store.set('versepc_glass_blur', blur).catch(() => {});
+  bridge.store.set('versepc_glass_blur_pct', percent).catch(() => {});
+  const st = getPersonalizeState();
+  if (st) st.glassBlur = percent;
+}
+
+function applyLiquidGlassOpacityValue(value) {
+  let percent = parseInt(value, 10);
+  if (!Number.isFinite(percent)) percent = 50;
+  percent = Math.max(0, Math.min(100, percent));
+  // 透明度：0% 完全不透明（alpha=1），100% 完全透明（alpha=0）
+  const alpha = Math.max(0, Math.min(1, 1 - percent / 100));
+  document.documentElement.style.setProperty('--liquid-alpha', String(alpha));
+  bridge.store.set('versepc_liquid_glass_opacity', percent).catch(() => {});
+  const st = getPersonalizeState();
+  if (st) st.liquidGlassOpacity = percent;
 }
 
 function applyMinimalNavValue(enabled) {
@@ -340,12 +360,8 @@ function aiToggleApiKeyVisibility() {
   }
 }
 
-function toggleGlassEffect(enabled) {
-  applyGlassEffectValue(enabled);
-}
-
 function toggleLiquidGlassEffect(enabled) {
   applyLiquidGlassEffectValue(enabled);
 }
 
-export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassEffectValue, applyLiquidGlassEffectValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleGlassEffect, toggleLiquidGlassEffect };
+export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleLiquidGlassEffect };
