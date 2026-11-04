@@ -324,9 +324,8 @@ function applyStartFullscreenValue(enabled) {
 }
 
 function syncLiquidGlassSurfaces(enabled) {
-  // SDF 边缘透镜在 WebView2 下会在边缘采样到 canvas 外的透明像素，形成透明边框/斑块；
-  // 关闭叠加层，页面玻璃统一走 CSS backdrop-filter + tint + 指针光晕。
-  initGlassEdgeOverlays(false);
+  // SDF canvas 外扩 10px、位移图用 inset=10 对齐元素边框，边缘不再采样到透明像素。
+  initGlassEdgeOverlays(!!enabled);
   if (enabled) initGlassSpecular();
 }
 

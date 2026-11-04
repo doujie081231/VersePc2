@@ -1086,6 +1086,10 @@ html[data-liquid-glass] .floating-window-controls::after {
     background:
         linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
         rgba(var(--liquid-rgb), var(--liquid-alpha));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 0 12px rgba(255, 255, 255, 0.05),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 /* tint 层压到与壁纸副本同层：光晕在 tint 之上，内容再压住光晕 */

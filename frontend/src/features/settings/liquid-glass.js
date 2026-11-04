@@ -63,9 +63,12 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
         const image = context.createImageData(mapW, mapH);
         const pixels = image.data;
 
+        const inset = Math.max(0, Number(options.inset) || 0);
         const halfW = width / 2;
         const halfH = height / 2;
-        const maxRadius = Math.min(halfW, halfH);
+        const sdfW = Math.max(1, halfW - inset);
+        const sdfH = Math.max(1, halfH - inset);
+        const maxRadius = Math.min(sdfW, sdfH);
         const requested = Number(options.radius);
         const radius = Math.min(maxRadius, Number.isFinite(requested) && requested > 0 ? requested : maxRadius);
         const depth = Math.max(2, radius * options.depth);
@@ -79,23 +82,23 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
             for (let x = 0; x < mapW; x++) {
                 const px = (x + 0.5) / shrink - halfW;
 
-                const distance = roundedRectSDF(px, py, halfW, halfH, radius);
+                const distance = roundedRectSDF(px, py, sdfW, sdfH, radius);
                 // 边界处折射最强（1），向内 depth 像素平滑衰减到 0；smoothstep 避免线性折角
                 const t = clamp(1 + distance / depth, 0, 1);
                 const band = t * t * (3 - 2 * t);
                 const amount = band * reach;
 
                 // SDF 梯度即表面法线，位移沿法线指向玻璃内部
-                const gradX = roundedRectSDF(px + 0.5, py, halfW, halfH, radius) -
-                    roundedRectSDF(px - 0.5, py, halfW, halfH, radius);
-                const gradY = roundedRectSDF(px, py + 0.5, halfW, halfH, radius) -
-                    roundedRectSDF(px, py - 0.5, halfW, halfH, radius);
+                const gradX = roundedRectSDF(px + 0.5, py, sdfW, sdfH, radius) -
+                    roundedRectSDF(px - 0.5, py, sdfW, sdfH, radius);
+                const gradY = roundedRectSDF(px, py + 0.5, sdfW, sdfH, radius) -
+                    roundedRectSDF(px, py - 0.5, sdfW, sdfH, radius);
                 const norm = Math.hypot(gradX, gradY) || 1;
 
                 let dx = -(gradX / norm) * amount;
                 let dy = -(gradY / norm) * amount;
                 // 经典侧栏只保留朝右的边缘折射，左侧贴屏幕边缘不做透镜
-                if (options.edge === 'right' && px < halfW - depth) {
+                if (options.edge === 'right' && px < sdfW - depth) {
                     dx = 0;
                     dy = 0;
                 }
@@ -233,11 +236,14 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
             this.height = height;
 
             const radius = parseFloat(getComputedStyle(this.element).borderTopLeftRadius);
-            const map = buildDisplacementMap(width, height, Object.assign({}, this.options, { radius }));
-            this.filter.setAttribute('width', width);
-            this.filter.setAttribute('height', height);
-            this.image.setAttribute('width', width);
-            this.image.setAttribute('height', height);
+            const inset = Math.max(0, Number(this.options.inset) || 0);
+            const mapWidth = width + inset * 2;
+            const mapHeight = height + inset * 2;
+            const map = buildDisplacementMap(mapWidth, mapHeight, Object.assign({}, this.options, { radius }));
+            this.filter.setAttribute('width', mapWidth);
+            this.filter.setAttribute('height', mapHeight);
+            this.image.setAttribute('width', mapWidth);
+            this.image.setAttribute('height', mapHeight);
             this.image.setAttribute('href', map.href);
             this.image.setAttributeNS(XLINK_NS, 'xlink:href', map.href);
 

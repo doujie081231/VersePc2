@@ -51,7 +51,7 @@ function makeOverlay(element) {
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-edge-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:inherit;';
+  canvas.style.cssText = 'position:absolute;inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px);pointer-events:none;z-index:1;border-radius:inherit;';
   element.appendChild(canvas);
 
   const isNav = element.matches('.sidebar, .sidebar-toggle-fab');
@@ -61,6 +61,7 @@ function makeOverlay(element) {
     depth: isNav ? 0.20 : 0.35,
     strength: isNav ? 0.55 : 0.70,
     chroma: 0,
+    inset: 10,
     saturate: 1.5,
     brightness: 1.04,
   });
@@ -83,8 +84,9 @@ function drawOverlay(element, overlay, mirror) {
   }
   overlay.canvas.style.display = 'block';
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const width = Math.max(1, Math.round(rect.width * dpr));
-  const height = Math.max(1, Math.round(rect.height * dpr));
+  const pad = 10;
+  const width = Math.max(1, Math.round((rect.width + pad * 2) * dpr));
+  const height = Math.max(1, Math.round((rect.height + pad * 2) * dpr));
   if (overlay.canvas.width !== width || overlay.canvas.height !== height) {
     overlay.canvas.width = width;
     overlay.canvas.height = height;
@@ -93,7 +95,7 @@ function drawOverlay(element, overlay, mirror) {
   }
   const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
   const clipRadius = Math.min(radius, rect.width / 2, rect.height / 2);
-  const clip = 'inset(0 round ' + clipRadius.toFixed(1) + 'px)';
+  const clip = 'inset(' + pad + 'px round ' + clipRadius.toFixed(1) + 'px)';
   if (overlay.clipKey !== clip) {
     overlay.clipKey = clip;
     overlay.canvas.style.clipPath = clip;
@@ -112,10 +114,10 @@ function drawOverlay(element, overlay, mirror) {
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(
       mirror,
-      rect.left * mirrorX,
-      rect.top * mirrorY,
-      rect.width * mirrorX,
-      rect.height * mirrorY,
+      (rect.left - pad) * mirrorX,
+      (rect.top - pad) * mirrorY,
+      (rect.width + pad * 2) * mirrorX,
+      (rect.height + pad * 2) * mirrorY,
       0,
       0,
       width,
