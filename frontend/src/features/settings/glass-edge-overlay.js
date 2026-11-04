@@ -51,17 +51,18 @@ function makeOverlay(element) {
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-edge-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  const shine = element.matches('.floating-window-controls') ? 0.015 : 0.02;
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:inherit;box-shadow:inset 0 0 16px rgba(255,255,255,' + shine + ');';
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:inherit;';
   element.appendChild(canvas);
 
   const isNav = element.matches('.sidebar, .sidebar-toggle-fab');
+  const isClassicSidebar = element.matches('.sidebar') && !document.body.classList.contains('minimal-nav');
   const surface = LiquidGlass.apply(element, {
     overlay: true,
     // 胶囊窄、曲率大，折射强一点就会变成彩虹边；单独收敛
     depth: isNav ? 0.20 : 0.35,
     strength: isNav ? 0.55 : 0.70,
     chroma: 0,
+    ...(isClassicSidebar ? { edge: 'right' } : {}),
     saturate: 1.5,
     brightness: 1.04,
   });
@@ -94,7 +95,7 @@ function drawOverlay(element, overlay, mirror) {
   }
   const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
   const clipRadius = Math.min(radius, rect.width / 2, rect.height / 2);
-  const clip = 'inset(0 round ' + clipRadius.toFixed(1) + 'px)';
+  const clip = 'inset(1px round ' + clipRadius.toFixed(1) + 'px)';
   if (overlay.clipKey !== clip) {
     overlay.clipKey = clip;
     overlay.canvas.style.clipPath = clip;

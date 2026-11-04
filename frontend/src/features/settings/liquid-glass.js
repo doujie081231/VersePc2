@@ -92,8 +92,13 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
                     roundedRectSDF(px, py - 0.5, halfW, halfH, radius);
                 const norm = Math.hypot(gradX, gradY) || 1;
 
-                const dx = -(gradX / norm) * amount;
-                const dy = -(gradY / norm) * amount;
+                let dx = -(gradX / norm) * amount;
+                let dy = -(gradY / norm) * amount;
+                // 经典侧栏只保留朝右的边缘折射，左侧贴屏幕边缘不做透镜
+                if (options.edge === 'right' && px < halfW - depth) {
+                    dx = 0;
+                    dy = 0;
+                }
 
                 const index = (y * mapW + x) * 2;
                 offsets[index] = dx;

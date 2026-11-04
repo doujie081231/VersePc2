@@ -1103,6 +1103,20 @@ html[data-liquid-glass] .floating-window-controls::after {
         rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
+/* tint 层压到与壁纸副本同层：光晕在 tint 之上，内容再压住光晕 */
+html[data-liquid-glass] body.minimal-nav #app .sidebar::after,
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after,
+html[data-liquid-glass] #app .card::after,
+html[data-liquid-glass] #app .stat-card::after,
+html[data-liquid-glass] #app .home-hero::after,
+html[data-liquid-glass] #app .modal-content::after,
+html[data-liquid-glass] #app .toast::after,
+html[data-liquid-glass] #app .title-bar::after,
+html[data-liquid-glass] #app .sidebar::after,
+html[data-liquid-glass] .floating-window-controls::after {
+    z-index: 1;
+}
+
 /* 液态玻璃下滑条需要即时反馈：缩短背景过渡，避免拖动透明度时明显滞后 */
 [data-liquid-glass] #app .card,
 [data-liquid-glass] #app .title-bar,
