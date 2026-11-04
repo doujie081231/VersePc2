@@ -55,14 +55,13 @@ function makeOverlay(element) {
   element.appendChild(canvas);
 
   const isNav = element.matches('.sidebar, .sidebar-toggle-fab');
-  const isClassicSidebar = element.matches('.sidebar') && !document.body.classList.contains('minimal-nav');
   const surface = LiquidGlass.apply(element, {
     overlay: true,
     // 胶囊窄、曲率大，折射强一点就会变成彩虹边；单独收敛
     depth: isNav ? 0.20 : 0.35,
     strength: isNav ? 0.55 : 0.70,
     chroma: 0,
-    ...(isClassicSidebar ? { edge: 'right' } : {}),
+    ...(isNav ? { edge: 'right' } : {}),
     saturate: 1.5,
     brightness: 1.04,
   });
