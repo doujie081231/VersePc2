@@ -61,7 +61,6 @@ function makeOverlay(element) {
     depth: isNav ? 0.20 : 0.35,
     strength: isNav ? 0.55 : 0.70,
     chroma: 0,
-    ...(isNav ? { edge: 'right' } : {}),
     saturate: 1.5,
     brightness: 1.04,
   });
