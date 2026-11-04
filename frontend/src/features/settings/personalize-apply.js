@@ -324,9 +324,9 @@ function applyStartFullscreenValue(enabled) {
 }
 
 function syncLiquidGlassSurfaces(enabled) {
-  // 边缘折射由叠加在玻璃表面内的 canvas 负责：普通 CSS filter 才能绘制 SDF，
-  // backdrop-filter 的 url() 在 WebView2 里不会作画。
-  initGlassEdgeOverlays(!!enabled);
+  // SDF 边缘透镜在 WebView2 下会在边缘采样到 canvas 外的透明像素，形成透明边框/斑块；
+  // 关闭叠加层，页面玻璃统一走 CSS backdrop-filter + tint + 指针光晕。
+  initGlassEdgeOverlays(false);
   if (enabled) initGlassSpecular();
 }
 

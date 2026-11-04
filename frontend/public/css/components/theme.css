@@ -729,11 +729,10 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
     pointer-events: none;
     z-index: 2;
     background:
-        radial-gradient(circle 55px at var(--glass-x, 50%) var(--glass-y, 45%),
-            rgba(255, 255, 255, 0.38) 0%,
-            rgba(255, 255, 255, 0.10) 35%,
-            rgba(255, 255, 255, 0) 70%),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%);
+        radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+            rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
+            rgba(255, 255, 255, 0) 70%);
     mix-blend-mode: screen;
     opacity: calc(0.85 * var(--glass-glare, 0));
 }
@@ -745,9 +744,7 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar::after {
     border-radius: inherit;
     pointer-events: none;
     z-index: 2;
-    background:
-        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.18) 100%),
-        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active),
@@ -800,8 +797,7 @@ html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
         radial-gradient(circle 22px at var(--glass-x, 50%) var(--glass-y, 45%),
             rgba(255, 255, 255, 0.30) 0%,
             rgba(255, 255, 255, 0.08) 42%,
-            rgba(255, 255, 255, 0) 75%),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 50%);
+            rgba(255, 255, 255, 0) 75%);
     mix-blend-mode: screen;
     opacity: calc(0.85 * var(--glass-glare, 0));
 }
@@ -915,12 +911,7 @@ html[data-liquid-glass] #app .home-hero,
 html[data-liquid-glass] #app .modal-content,
 html[data-liquid-glass] #app .toast {
     border-color: transparent;
-    background:
-        linear-gradient(155deg,
-            rgba(255, 255, 255, 0.06) 0%,
-            rgba(255, 255, 255, 0.01) 45%,
-            rgba(255, 255, 255, 0.04) 100%),
-        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
     backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
     -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
     box-shadow:
@@ -1002,12 +993,7 @@ html[data-liquid-glass] #app .title-bar::after {
     border-radius: inherit;
     pointer-events: none;
     z-index: 2;
-    background:
-        linear-gradient(155deg,
-            rgba(255, 255, 255, 0.06) 0%,
-            rgba(255, 255, 255, 0.01) 45%,
-            rgba(255, 255, 255, 0.04) 100%),
-        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 /* 经典侧栏同样去掉白边/白光，改为同一套玻璃语言；简约胶囊由更高优先级规则覆盖 */
@@ -1027,11 +1013,10 @@ html[data-liquid-glass] #app .sidebar > * {
 html[data-liquid-glass] #app .sidebar::before {
     z-index: 2;
     background:
-        radial-gradient(circle 140px at var(--glass-x, 30%) var(--glass-y, 0%),
-            rgba(255, 255, 255, 0.28) 0%,
-            rgba(255, 255, 255, 0.06) 40%,
-            rgba(255, 255, 255, 0) 70%),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%);
+        radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+            rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
+            rgba(255, 255, 255, 0) 70%);
     mix-blend-mode: screen;
     opacity: calc(0.85 * var(--glass-glare, 0));
 }
@@ -1042,12 +1027,7 @@ html[data-liquid-glass] #app .sidebar::after {
     border-radius: inherit;
     pointer-events: none;
     z-index: 2;
-    background:
-        linear-gradient(155deg,
-            rgba(255, 255, 255, 0.06) 0%,
-            rgba(255, 255, 255, 0.01) 45%,
-            rgba(255, 255, 255, 0.04) 100%),
-        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 /* 经典侧栏原先一刀切隐藏了 ::before/::after；液态玻璃下恢复光晕与 tint 层 */
@@ -1077,11 +1057,10 @@ html[data-liquid-glass] .floating-window-controls::before {
     pointer-events: none;
     z-index: 2;
     background:
-        radial-gradient(circle 48px at var(--glass-x, 50%) var(--glass-y, 45%),
+        radial-gradient(circle 28px at var(--glass-x, 50%) var(--glass-y, 45%),
             rgba(255, 255, 255, 0.30) 0%,
             rgba(255, 255, 255, 0.04) 45%,
-            rgba(255, 255, 255, 0) 75%),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 50%);
+            rgba(255, 255, 255, 0) 75%);
     mix-blend-mode: screen;
     opacity: calc(0.85 * var(--glass-glare, 0));
 }
