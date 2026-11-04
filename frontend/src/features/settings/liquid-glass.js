@@ -80,8 +80,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
                 const px = (x + 0.5) / shrink - halfW;
 
                 const distance = roundedRectSDF(px, py, halfW, halfH, radius);
-                // 边界处折射最强（1），向内 depth 像素衰减到 0，中心完全通透
-                const band = clamp(1 + distance / depth, 0, 1);
+                // 边界处折射最强（1），向内 depth 像素平滑衰减到 0；smoothstep 避免线性折角
+                const t = clamp(1 + distance / depth, 0, 1);
+                const band = t * t * (3 - 2 * t);
                 const amount = band * reach;
 
                 // SDF 梯度即表面法线，位移沿法线指向玻璃内部

@@ -30,17 +30,18 @@ function cancelFrame(id) {
 }
 
 function buildMask(width, height, radius) {
-  const band = Math.max(4, Math.min(14, Math.min(width, height) * 0.11));
-  const blur = Math.max(3, band * 0.8);
-  const rectW = Math.max(1, width - band * 2);
-  const rectH = Math.max(1, height - band * 2);
-  const rx = Math.max(0, radius - band);
+  const band = Math.max(4, Math.min(10, Math.min(width, height) * 0.07));
+  const blur = Math.max(3, band * 0.9);
+  const inset = band + 4;
+  const rectW = Math.max(1, width - inset * 2);
+  const rectH = Math.max(1, height - inset * 2);
+  const rx = Math.max(0, radius - inset);
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="' + width.toFixed(1) + '" height="' + height.toFixed(1) +
     '" viewBox="0 0 ' + width.toFixed(1) + ' ' + height.toFixed(1) + '">' +
     '<defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%">' +
     '<feGaussianBlur stdDeviation="' + blur.toFixed(1) + '"/></filter></defs>' +
-    '<rect x="' + band.toFixed(1) + '" y="' + band.toFixed(1) + '" width="' + rectW.toFixed(1) +
+    '<rect x="' + inset.toFixed(1) + '" y="' + inset.toFixed(1) + '" width="' + rectW.toFixed(1) +
     '" height="' + rectH.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="none" stroke="#fff" stroke-width="' +
     (band * 2).toFixed(1) + '" filter="url(#b)"/></svg>';
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
@@ -50,7 +51,7 @@ function makeOverlay(element) {
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-edge-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  const shine = element.matches('.floating-window-controls') ? 0.08 : 0.14;
+  const shine = element.matches('.floating-window-controls') ? 0.015 : 0.02;
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;border-radius:inherit;box-shadow:inset 0 0 16px rgba(255,255,255,' + shine + ');';
   element.appendChild(canvas);
 
@@ -58,9 +59,9 @@ function makeOverlay(element) {
   const surface = LiquidGlass.apply(element, {
     overlay: true,
     // 胶囊窄、曲率大，折射强一点就会变成彩虹边；单独收敛
-    depth: isNav ? 0.42 : 0.75,
-    strength: isNav ? 0.20 : 0.34,
-    chroma: isNav ? 0.055 : 0.07,
+    depth: isNav ? 0.20 : 0.35,
+    strength: isNav ? 0.55 : 0.70,
+    chroma: 0,
     saturate: 1.5,
     brightness: 1.04,
   });

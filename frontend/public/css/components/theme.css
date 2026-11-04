@@ -718,7 +718,7 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar {
 
 html[data-liquid-glass] body.minimal-nav #app .sidebar > * {
     position: relative;
-    z-index: 2;
+    z-index: 3;
 }
 
 html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
@@ -727,7 +727,7 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    z-index: 0;
+    z-index: 2;
     background:
         radial-gradient(circle 55px at var(--glass-x, 50%) var(--glass-y, 45%),
             rgba(255, 255, 255, 0.38) 0%,
@@ -787,6 +787,7 @@ html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab {
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
+    z-index: 2;
     background:
         radial-gradient(circle 22px at var(--glass-x, 50%) var(--glass-y, 45%),
             rgba(255, 255, 255, 0.30) 0%,
@@ -899,10 +900,6 @@ html[data-liquid-glass] #app .modal-content,
 html[data-liquid-glass] #app .toast {
     border-color: transparent;
     background:
-        radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
-            rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
-            rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
-            rgba(255, 255, 255, 0) 70%),
         linear-gradient(155deg,
             rgba(255, 255, 255, 0.06) 0%,
             rgba(255, 255, 255, 0.01) 45%,
@@ -937,17 +934,35 @@ html[data-liquid-glass] #app .modal-content > *,
 html[data-liquid-glass] #app .toast > *,
 html[data-liquid-glass] #app .title-bar > * {
     position: relative;
+    z-index: 3;
+}
+
+/* 卡片/弹窗的指针光晕独立于 SDF 透镜层，避免被边缘扭曲拉扯 */
+html[data-liquid-glass] #app .card::before,
+html[data-liquid-glass] #app .stat-card::before,
+html[data-liquid-glass] #app .home-hero::before,
+html[data-liquid-glass] #app .modal-content::before,
+html[data-liquid-glass] #app .toast::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
     z-index: 2;
+    background: radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+        rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
+        rgba(255, 255, 255, 0) 70%);
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab > * {
     position: relative;
-    z-index: 2;
+    z-index: 3;
 }
 
 html[data-liquid-glass] .floating-window-controls > * {
     position: relative;
-    z-index: 2;
+    z-index: 3;
 }
 
 html[data-liquid-glass] #app .card::after,
@@ -969,7 +984,12 @@ html[data-liquid-glass] #app .sidebar {
         0 18px 40px rgba(0, 0, 0, 0.14),
         0 6px 16px rgba(0, 0, 0, 0.08);
 }
+html[data-liquid-glass] #app .sidebar > * {
+    position: relative;
+    z-index: 3;
+}
 html[data-liquid-glass] #app .sidebar::before {
+    z-index: 2;
     background:
         radial-gradient(circle 140px at var(--glass-x, 30%) var(--glass-y, 0%),
             rgba(255, 255, 255, 0.28) 0%,
@@ -1002,7 +1022,7 @@ html[data-liquid-glass] .floating-window-controls::before {
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    z-index: 0;
+    z-index: 2;
     background:
         radial-gradient(circle 48px at var(--glass-x, 50%) var(--glass-y, 45%),
             rgba(255, 255, 255, 0.30) 0%,
