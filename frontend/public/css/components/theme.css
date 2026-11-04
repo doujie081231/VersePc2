@@ -1050,6 +1050,12 @@ html[data-liquid-glass] #app .sidebar::after {
         rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
+/* 经典侧栏原先一刀切隐藏了 ::before/::after；液态玻璃下恢复光晕与 tint 层 */
+html[data-liquid-glass] body.classic-nav #app .sidebar::before,
+html[data-liquid-glass] body.classic-nav #app .sidebar::after {
+    display: block;
+}
+
 /* 顶部窗口按钮：去掉白色描边/高光 */
 html[data-liquid-glass] .floating-window-controls {
     border-color: transparent;

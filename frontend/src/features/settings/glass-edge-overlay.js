@@ -94,7 +94,7 @@ function drawOverlay(element, overlay, mirror) {
   }
   const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
   const clipRadius = Math.min(radius, rect.width / 2, rect.height / 2);
-  const clip = 'inset(1px round ' + clipRadius.toFixed(1) + 'px)';
+  const clip = 'inset(0 round ' + clipRadius.toFixed(1) + 'px)';
   if (overlay.clipKey !== clip) {
     overlay.clipKey = clip;
     overlay.canvas.style.clipPath = clip;
