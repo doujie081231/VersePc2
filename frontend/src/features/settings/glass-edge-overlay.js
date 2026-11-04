@@ -71,7 +71,7 @@ function makeOverlay(element) {
   }
   // 先按滑条模糊，再位移；0 模糊时完全不糊，只剩边缘透镜与色散
   canvas.style.filter = 'blur(var(--glass-blur, 0px)) url(#' + surface.filterId + ')';
-  const overlay = { canvas, surface, width: 0, height: 0, maskKey: '' };
+  const overlay = { canvas, surface, width: 0, height: 0, maskKey: '', clipKey: '' };
   overlays.set(element, overlay);
   return overlay;
 }
@@ -92,17 +92,18 @@ function drawOverlay(element, overlay, mirror) {
     overlay.width = width;
     overlay.height = height;
   }
-  const maskKey = Math.round(rect.width) + 'x' + Math.round(rect.height);
-  if (overlay.maskKey !== maskKey) {
-    overlay.maskKey = maskKey;
-    const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
-    const mask = buildMask(rect.width, rect.height, Math.min(radius, rect.width / 2, rect.height / 2));
-    overlay.canvas.style.maskImage = mask;
-    overlay.canvas.style.webkitMaskImage = mask;
-    overlay.canvas.style.maskSize = '100% 100%';
-    overlay.canvas.style.webkitMaskSize = '100% 100%';
-    overlay.canvas.style.maskRepeat = 'no-repeat';
-    overlay.canvas.style.webkitMaskRepeat = 'no-repeat';
+  const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+  const clipRadius = Math.min(radius, rect.width / 2, rect.height / 2);
+  const clip = 'inset(0 round ' + clipRadius.toFixed(1) + 'px)';
+  if (overlay.clipKey !== clip) {
+    overlay.clipKey = clip;
+    overlay.canvas.style.clipPath = clip;
+    overlay.canvas.style.webkitClipPath = clip;
+    if (element.classList.contains('sidebar-toggle-fab')) {
+      const mask = 'radial-gradient(circle at center, #000 97%, transparent 100%)';
+      overlay.canvas.style.maskImage = mask;
+      overlay.canvas.style.webkitMaskImage = mask;
+    }
   }
   const ctx = overlay.canvas.getContext('2d');
   if (!ctx) return;

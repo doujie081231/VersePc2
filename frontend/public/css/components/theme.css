@@ -739,7 +739,15 @@ html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
 }
 
 html[data-liquid-glass] body.minimal-nav #app .sidebar::after {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.18) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active),
@@ -799,7 +807,15 @@ html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.18) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab svg {
@@ -918,6 +934,15 @@ html[data-liquid-glass] #app .sidebar .nav-sub-btn:not(.active) {
     background: transparent;
 }
 
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab,
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .toast,
+html[data-liquid-glass] .floating-window-controls {
+    overflow: hidden;
+}
+
 /* 卡片/弹窗/提示：只在边缘做 9px 折射带 + RGB 色散，内部仍走背景虚化 */
 html[data-liquid-glass] #app .card,
 html[data-liquid-glass] #app .stat-card,
@@ -971,7 +996,18 @@ html[data-liquid-glass] #app .home-hero::after,
 html[data-liquid-glass] #app .modal-content::after,
 html[data-liquid-glass] #app .toast::after,
 html[data-liquid-glass] #app .title-bar::after {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(155deg,
+            rgba(255, 255, 255, 0.06) 0%,
+            rgba(255, 255, 255, 0.01) 45%,
+            rgba(255, 255, 255, 0.04) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 /* 经典侧栏同样去掉白边/白光，改为同一套玻璃语言；简约胶囊由更高优先级规则覆盖 */
@@ -1000,7 +1036,18 @@ html[data-liquid-glass] #app .sidebar::before {
     opacity: calc(0.85 * var(--glass-glare, 0));
 }
 html[data-liquid-glass] #app .sidebar::after {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(155deg,
+            rgba(255, 255, 255, 0.06) 0%,
+            rgba(255, 255, 255, 0.01) 45%,
+            rgba(255, 255, 255, 0.04) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 /* 顶部窗口按钮：去掉白色描边/高光 */
@@ -1043,6 +1090,17 @@ html[data-liquid-glass] .floating-window-controls .win-btn:hover {
 html[data-liquid-glass] .floating-window-controls .win-btn-close:hover {
     background: #e81123;
     color: #fff;
+}
+html[data-liquid-glass] .floating-window-controls::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
 
 /* 液态玻璃下滑条需要即时反馈：缩短背景过渡，避免拖动透明度时明显滞后 */
