@@ -1353,3 +1353,14 @@ html[data-theme="dark"][data-liquid-glass] .theme-option.active {
     flex-shrink: 0;
 }
 
+
+/* 页面标题栏去掉白色背景：直接压在壁纸上，不再挡住壁纸
+   layout.css 里 .page-header 是 color-mix(--bg-primary 88%) + blur(10px)，
+   这里同特异度覆盖（theme.css 后加载）；液态玻璃开关都生效 */
+.page-header,
+.md-tab-row {
+    background: transparent;
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
