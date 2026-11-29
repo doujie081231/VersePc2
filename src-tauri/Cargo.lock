@@ -4994,7 +4994,7 @@ dependencies = [
 
 [[package]]
 name = "verse-tauri"
-version = "1.9.3"
+version = "1.9.4"
 dependencies = [
  "aes",
  "async-walkdir",
