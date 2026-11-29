@@ -1,34 +1,34 @@
 {
-  "version": "1.9.5",
-  "releaseName": "v1.9.5",
+  "version": "1.9.6",
+  "releaseName": "v1.9.6",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "VersePC2 v1.9.5\n\n新增：\n- 陶瓦联机支持 macOS（Intel / Apple Silicon）、Linux（x64 / arm64）与 Windows ARM64，按平台自动下载官方内核\n- 新增 Windows ARM64 原生安装包；更新器支持 win-arm64，清单缺包时自动回退 x64\n\n修复：\n- macOS / Linux 不再显示 Rust 版、EnderLink 联机、浏览器下载接管、桌面快捷方式等仅 Windows 可用的入口，避免点击后必然失败\n- 陶瓦联机在 macOS / Linux 停止时连带结束 easytier-core，避免残留进程占用房间",
+  "releaseNotes": "VersePC2 v1.9.6\n\n修复：\n- macOS / Linux 版本打开白屏：构建时未启用 custom-protocol，运行时去连本地 1420 端口导致页面空白；现在前端资源已正确打包进程序\n- 安装包体积恢复为完整大小（macOS 约 81 MB、Linux 约 90 MB）\n\n说明：\n- 1.9.5 的 macOS / Linux 用户需手动下载 1.9.6 覆盖安装（白屏状态下无法使用自动更新）\n- Windows 版本不受影响，可直接自动更新",
   "files": {
     "win-x64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.5/VersePC2.exe",
+      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.6/VersePC2.exe",
       "size": 93261824,
-      "sha256": "a64268077f7dc9dc083640c6552e4b33049d684f690f93953cffdc4285cc3cbb"
+      "sha256": "db6eb88d1c9e7403680bd72a5ab0c72ce137244b68009817f7ca9736acd0c3c9"
     },
     "win-arm64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.5/VersePC2-arm64.exe",
+      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.6/VersePC2-arm64.exe",
       "size": 91080192,
-      "sha256": "bb1c3530b62b0289f41cd6b8d74b60986033af80fa645c66072f6ea61df4f6aa"
+      "sha256": "6982f16030241cd22bae33e2311e1f08a6a9993abb8715825f0fca7216d9ddbf"
     },
     "linux-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.5/VersePC2-linux-x86_64",
-      "size": 42183104,
-      "sha256": "6aaef937011dae1042ad9997eef610bca483a119812466090e0306a829aa341c"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.6/VersePC2-linux-x86_64",
+      "size": 90147584,
+      "sha256": "f5085c47769c6215aee5e2b94e38430aec506a1a159ceb65e1e710b2e0a79e33"
     },
     "macos-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.5/VersePC2-macos-x86_64.zip",
-      "size": 33295440,
-      "sha256": "6ef2c2c01e7d15128f3692433e24424e34a2674bbada2e4b0d5e060ffdaf9ac1"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.6/VersePC2-macos-x86_64.zip",
+      "size": 81526074,
+      "sha256": "6985e03bbd182c416826501897a744b82a59070bf59b748dcee9729b425bc7d4"
     },
     "macos-aarch64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.5/VersePC2-macos-aarch64.zip",
-      "size": 32873790,
-      "sha256": "0a57b986909099caa6f4f1c83e76b9caf366784c0c0c32ca429243ab7b8a008d"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.6/VersePC2-macos-aarch64.zip",
+      "size": 81108590,
+      "sha256": "b636a3466e1b98f0ebeffbb29fa6366c0e13fc3b621731648e26b19cd524fdac"
     }
   },
-  "signature": "XIufEfy8Z727HZDE1paMSV1MgHlvNyiVYQCsvHWjklXtZhcIHiMEu5qKaIvKostJJ9HbTj+pDvABZfOI2OE6Cg=="
+  "signature": "wr/t5g/7jpT/yCISQkkUHHEaX5fGACkkoOXViy3ia8/utxKZG0H183CHUEecIc5cbOPiF7eGXeiccMW5MgSABg=="
 }
