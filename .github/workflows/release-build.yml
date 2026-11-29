@@ -98,7 +98,9 @@ jobs:
           TARGET="${{ matrix.target }}"
           ARGS=""
           [ -n "$TARGET" ] && ARGS="--target $TARGET"
-          cargo build --release --bin verse-tauri --manifest-path src-tauri/Cargo.toml $ARGS
+          # 必须启用 custom-protocol：否则 generate_context! 走 dev 分支，
+          # 运行时去连 devUrl (localhost:1420)，发布包会白屏。
+          cargo build --release --bin verse-tauri --features custom-protocol --manifest-path src-tauri/Cargo.toml $ARGS
           # 记录二进制实际路径，供打包步骤使用
           if [ -n "$TARGET" ]; then echo "BUILD_BIN=src-tauri/target/$TARGET/release/verse-tauri" >> "$GITHUB_ENV"; else echo "BUILD_BIN=src-tauri/target/release/verse-tauri" >> "$GITHUB_ENV"; fi
 
