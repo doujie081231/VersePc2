@@ -35,6 +35,23 @@ static RECOVERING: Mutex<bool> = Mutex::new(false);
 /// Terracotta 版本号
 const TERRACOTTA_VERSION: &str = "0.4.2";
 
+/// 官方发行包的目标后缀：windows-x86_64 / windows-arm64 / macos-* / linux-*
+fn package_arch() -> Result<&'static str, String> {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("windows", "x86_64") => Ok("windows-x86_64"),
+        ("windows", "aarch64") => Ok("windows-arm64"),
+        ("macos", "x86_64") => Ok("macos-x86_64"),
+        ("macos", "aarch64") => Ok("macos-arm64"),
+        ("linux", "x86_64") => Ok("linux-x86_64"),
+        ("linux", "aarch64") => Ok("linux-arm64"),
+        _ => Err(format!(
+            "陶瓦联机暂不支持当前平台（{} {}）",
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        )),
+    }
+}
+
 /// 陶瓦联机错误码 -> (key, msg)
 fn terracotta_error_map(code: i64) -> (&'static str, &'static str) {
     match code {
@@ -233,12 +250,24 @@ async fn kill_child_tree(child: &mut Child) {
             let _ = cmd.status().await;
         }
     }
+    #[cfg(unix)]
+    {
+        // 启动时已把内核放进独立进程组，负 PID 可连同 easytier-core 一起结束
+        if let Some(pid) = child.id() {
+            let _ = tokio::process::Command::new("kill")
+                .args(["-TERM", &format!("-{}", pid)])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .await;
+        }
+    }
     let _ = child.kill().await;
     let _ = child.wait().await;
 }
 
 /// 清理上一次启动器退出/崩溃后残留的 terracotta 进程（含派生子进程）。
-/// 陶瓦内核由本启动器独占管理，按镜像名清理不会误伤其它功能。
+/// 陶瓦内核由本启动器独占管理，按进程名清理不会误伤其它功能。
 fn kill_stale_processes() {
     #[cfg(target_os = "windows")]
     {
@@ -248,6 +277,16 @@ fn kill_stale_processes() {
             .stderr(std::process::Stdio::null());
         cmd.creation_flags(0x08000000);
         let _ = cmd.status();
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        for name in ["terracotta", "easytier-core"] {
+            let _ = std::process::Command::new("pkill")
+                .args(["-x", name])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+        }
     }
 }
 
@@ -276,6 +315,16 @@ pub fn shutdown_blocking() {
                 let _ = cmd.status();
             }
         }
+        #[cfg(unix)]
+        {
+            if let Some(pid) = child.id() {
+                let _ = std::process::Command::new("kill")
+                    .args(["-TERM", &format!("-{}", pid)])
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .status();
+            }
+        }
         let _ = child.start_kill();
         let _ = child.try_wait();
     }
@@ -297,19 +346,16 @@ fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// 下载并解压 Terracotta 内核到 dataDir/terracotta/
 pub async fn download() -> Result<(), String> {
-    if !cfg!(target_os = "windows") {
-        return Err("陶瓦联机暂仅支持 Windows（官方组件仅有 Windows 版）".to_string());
-    }
     let data_dir = crate::storage::resolve_data_dir();
     let tc_dir = data_dir.join("terracotta");
     std::fs::create_dir_all(&tc_dir).map_err(|e| format!("创建目录失败: {}", e))?;
 
-    let exe_path = tc_dir.join("terracotta.exe");
+    let exe_path = state::get_binary_path();
     if exe_path.exists() {
         return Ok(());
     }
 
-    let arch = "windows-x86_64";
+    let arch = package_arch()?;
     let pkg = format!("terracotta-{}-{}-pkg.tar.gz", TERRACOTTA_VERSION, arch);
     let urls = [
         format!("https://gitee.com/burningtnt/Terracotta/releases/download/v{}/{}", TERRACOTTA_VERSION, pkg),
@@ -391,33 +437,69 @@ pub async fn download() -> Result<(), String> {
         ));
     }
 
-    // 找到 exe 与 dll
+    // 找到内核可执行文件与动态库
+    // Windows 包是 terracotta.exe + *.dll；macOS/Linux 包是可执行文件 + *.dylib/*.so，
+    // 无扩展名的那个（或带执行位、非库文件）就是内核。
     let mut files: Vec<PathBuf> = Vec::new();
     collect_files(&tmp_dir, &mut files);
 
-    let mut found_exe: Option<PathBuf> = None;
-    let mut dlls: Vec<PathBuf> = Vec::new();
+    let mut exact: Option<PathBuf> = None;
+    let mut fallback: Option<PathBuf> = None;
+    let mut libs: Vec<PathBuf> = Vec::new();
     for f in files {
         let name = f.file_name().and_then(|n| n.to_str()).unwrap_or("");
         let lower = name.to_lowercase();
-        if lower.ends_with(".exe") {
-            found_exe = Some(f.clone());
-        } else if lower.ends_with(".dll") {
-            dlls.push(f);
+        let is_lib = lower.ends_with(".dll")
+            || lower.ends_with(".dylib")
+            || lower.ends_with(".so")
+            || lower.contains(".so.");
+        if is_lib {
+            libs.push(f);
+            continue;
+        }
+        if cfg!(target_os = "windows") {
+            if lower.ends_with(".exe") {
+                exact = Some(f);
+            }
+        } else if lower == "terracotta" {
+            // 包里可能同时带 easytier-core，优先精确匹配 terracotta
+            exact = Some(f);
+        } else if fallback.is_none() && is_executable_file(&f) {
+            fallback = Some(f);
         }
     }
+    let found_exe = exact.or(fallback);
 
     if let Some(src) = found_exe {
         std::fs::copy(&src, &exe_path).map_err(|e| format!("复制内核失败: {}", e))?;
-        for dll in dlls {
-            let _ = std::fs::copy(&dll, tc_dir.join(dll.file_name().unwrap()));
+        for lib in libs {
+            let _ = std::fs::copy(&lib, tc_dir.join(lib.file_name().unwrap()));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&exe_path, std::fs::Permissions::from_mode(0o755));
         }
         let _ = std::fs::remove_dir_all(&tmp_dir);
         return Ok(());
     }
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
-    Err("未在压缩包中找到 terracotta.exe".to_string())
+    Err("未在压缩包中找到 terracotta 内核".to_string())
+}
+
+/// Unix：判断文件是否带可执行位（macOS/Linux 发行包里内核没有扩展名）
+#[cfg(unix)]
+fn is_executable_file(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path)
+        .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        .unwrap_or(false)
+}
+
+#[cfg(not(unix))]
+fn is_executable_file(_path: &Path) -> bool {
+    false
 }
 
 /// 轮询端口文件，等待 Terracotta 写入 HTTP 端口
@@ -450,9 +532,6 @@ async fn wait_for_port_file(file_path: &Path, timeout_ms: u64) -> Result<u16, St
 ///
 /// 返回 { success, httpPort, gamePort }
 pub async fn start_host(game_port: u16, player_name: &str) -> Result<Value, String> {
-    if !cfg!(target_os = "windows") {
-        return Err("陶瓦联机暂仅支持 Windows（官方组件仅有 Windows 版）".to_string());
-    }
     if !state::is_installed() {
         download().await.map_err(|e| format!("陶瓦联机内核下载失败: {}", e))?;
     }
@@ -473,6 +552,17 @@ pub async fn start_host(game_port: u16, player_name: &str) -> Result<Value, Stri
     #[cfg(target_os = "windows")]
     {
         cmd.creation_flags(0x08000000);
+    }
+    #[cfg(unix)]
+    {
+        // 独立进程组：停止时能连带结束派生的 easytier-core
+        cmd.process_group(0);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(dir) = bin_path.parent() {
+            cmd.env("LD_LIBRARY_PATH", dir);
+        }
     }
     let child = cmd
         .spawn()
@@ -573,9 +663,6 @@ pub async fn start_host(game_port: u16, player_name: &str) -> Result<Value, Stri
 ///
 /// 返回 { success, httpPort }
 pub async fn start_guest(room_code: &str, player_name: &str) -> Result<Value, String> {
-    if !cfg!(target_os = "windows") {
-        return Err("陶瓦联机暂仅支持 Windows（官方组件仅有 Windows 版）".to_string());
-    }
     if !state::is_installed() {
         download().await.map_err(|e| format!("陶瓦联机内核下载失败: {}", e))?;
     }
@@ -596,6 +683,16 @@ pub async fn start_guest(room_code: &str, player_name: &str) -> Result<Value, St
     #[cfg(target_os = "windows")]
     {
         cmd.creation_flags(0x08000000);
+    }
+    #[cfg(unix)]
+    {
+        cmd.process_group(0);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(dir) = bin_path.parent() {
+            cmd.env("LD_LIBRARY_PATH", dir);
+        }
     }
     let child = cmd
         .spawn()
@@ -962,5 +1059,28 @@ mod tests {
         assert!(is_json_control_response(&json!({ "state": "scanning" })));
         assert!(!is_json_control_response(&json!({ "text": "<html>proxy error</html>" })));
         assert!(!is_json_control_response(&json!({ "text": "Bad Gateway" })));
+    }
+
+    #[test]
+    fn package_arch_matches_current_platform() {
+        let expected = match (std::env::consts::OS, std::env::consts::ARCH) {
+            ("windows", "x86_64") => "windows-x86_64",
+            ("windows", "aarch64") => "windows-arm64",
+            ("macos", "x86_64") => "macos-x86_64",
+            ("macos", "aarch64") => "macos-arm64",
+            ("linux", "x86_64") => "linux-x86_64",
+            ("linux", "aarch64") => "linux-arm64",
+            _ => return,
+        };
+        assert_eq!(package_arch().unwrap(), expected);
+    }
+
+    #[test]
+    fn binary_name_follows_platform() {
+        if cfg!(target_os = "windows") {
+            assert_eq!(state::binary_name(), "terracotta.exe");
+        } else {
+            assert_eq!(state::binary_name(), "terracotta");
+        }
     }
 }

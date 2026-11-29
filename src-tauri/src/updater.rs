@@ -136,7 +136,8 @@ fn current_version() -> (u32, u32, u32) {
     parse_version(env!("CARGO_PKG_VERSION"))
 }
 
-/// 返回 update.json `files` 中对应当前平台的键名（win-x64 / linux-x86_64 / macos-x86_64 / macos-aarch64）
+/// 返回 update.json `files` 中对应当前平台的键名
+/// （win-x64 / win-arm64 / linux-x86_64 / macos-x86_64 / macos-aarch64）
 fn current_update_key() -> &'static str {
     #[cfg(target_os = "macos")]
     {
@@ -150,7 +151,15 @@ fn current_update_key() -> &'static str {
     {
         "linux-x86_64"
     }
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    #[cfg(target_os = "windows")]
+    {
+        if cfg!(target_arch = "aarch64") {
+            "win-arm64"
+        } else {
+            "win-x64"
+        }
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
         "win-x64"
     }
@@ -158,7 +167,19 @@ fn current_update_key() -> &'static str {
 
 /// 取当前平台对应的更新包条目；清单可以暂时只包含部分平台。
 fn current_platform_asset(v: &Value) -> Option<&Value> {
-    v.get("files")?.get(current_update_key())
+    let files = v.get("files")?;
+    if let Some(asset) = files.get(current_update_key()) {
+        return Some(asset);
+    }
+    // Windows ARM64 清单暂未提供 arm64 包时回退 x64（Windows 11 ARM 可直接模拟运行）
+    #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+    {
+        files.get("win-x64")
+    }
+    #[cfg(not(all(target_os = "windows", target_arch = "aarch64")))]
+    {
+        None
+    }
 }
 
 fn parse_version(s: &str) -> (u32, u32, u32) {

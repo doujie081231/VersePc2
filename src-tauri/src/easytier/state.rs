@@ -172,15 +172,24 @@ pub fn reset_to_idle() {
     }
 }
 
+/// 陶瓦联机可执行文件名（Windows 为 terracotta.exe，macOS/Linux 无后缀）
+pub fn binary_name() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "terracotta.exe"
+    } else {
+        "terracotta"
+    }
+}
+
 /// 检查陶瓦联机内核是否已安装
 pub fn is_installed() -> bool {
     let data_dir = crate::storage::resolve_data_dir();
-    data_dir.join("terracotta").join("terracotta.exe").exists()
+    data_dir.join("terracotta").join(binary_name()).exists()
 }
 
 /// 陶瓦联机可执行文件路径
 pub fn get_binary_path() -> std::path::PathBuf {
-    crate::storage::resolve_data_dir().join("terracotta").join("terracotta.exe")
+    crate::storage::resolve_data_dir().join("terracotta").join(binary_name())
 }
 
 /// 陶瓦联机日志文件路径

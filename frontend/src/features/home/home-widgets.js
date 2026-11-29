@@ -11,6 +11,7 @@
  */
 
 import { apiGet, apiPost } from '../../core/api.js';
+import { bridge } from '../../core/tauri-bridge.js';
 
 const LAYOUT_KEY = 'versepc_home_layout_v2';
 const LEGACY_LAYOUT_KEY = 'versepc_home_layout_v1';
@@ -53,7 +54,7 @@ export const WIDGETS = {
     cloud:         { id: 'cloud',         name: 'Verse 云盘',     desc: '存档同步与文件中转',           icon: 'icon-cloud',       page: 'cloud',          core: false, removable: true },
     'lan-terracotta': { id: 'lan-terracotta', name: '陶瓦联机',   desc: '内网穿透，无需公网 IP',        icon: 'icon-globe',       page: 'lan-terracotta', core: false, removable: true },
     'lan-portmap':    { id: 'lan-portmap',    name: '红石联机',   desc: '红石联机内网穿透',             icon: 'icon-globe',       page: 'lan-portmap',    core: false, removable: true },
-    'lan-enderlink':  { id: 'lan-enderlink',  name: 'EnderLink',  desc: 'EnderLink 联机',               icon: 'icon-globe',       page: 'lan-enderlink',  core: false, removable: true },
+    'lan-enderlink':  { id: 'lan-enderlink',  name: 'EnderLink',  desc: 'EnderLink 联机',               icon: 'icon-globe',       page: 'lan-enderlink',  core: false, removable: true, winOnly: true },
     'private-server': { id: 'private-server', name: '一起玩',     desc: '私人服务器列表',               icon: 'icon-server',      page: 'private-server', core: false, removable: true },
     'server-host':    { id: 'server-host',    name: '本地开服',   desc: '一键创建并管理服务端',         icon: 'icon-server-host', page: 'server-host',    core: false, removable: true },
     // ── 带真实内容的卡片（不只是跳转入口）──
@@ -63,8 +64,14 @@ export const WIDGETS = {
     settings:      { id: 'settings',      name: '设置',           desc: '启动 / 个性化 / 其他',         icon: 'icon-settings',    page: 'settings-launch', core: false, removable: true },
 };
 
+/** 控件在当前平台是否可用：Windows 专属控件在 macOS/Linux 不展示。
+ *  非 Tauri 环境（浏览器预览/测试）没有平台信息，按可用处理。 */
+export function widgetAvailable(widget) {
+    return !widget || !widget.winOnly || !bridge || bridge.isWindows !== false;
+}
+
 /** 可在加号面板添加的非核心控件 */
-export const OPTIONAL_WIDGETS = Object.values(WIDGETS).filter((w) => !w.core);
+export const OPTIONAL_WIDGETS = Object.values(WIDGETS).filter((w) => !w.core && widgetAvailable(w));
 
 /** 核心控件 id 列表 */
 export const CORE_WIDGETS = Object.values(WIDGETS).filter((w) => w.core).map((w) => w.id);
@@ -189,6 +196,7 @@ function healMissingPositions(layout) {
     let changed = false;
     for (const id of ALL_WIDGET_IDS) {
         if (WIDGETS[id].core) continue;
+        if (!widgetAvailable(WIDGETS[id])) continue;
         if (!layout.visible[id]) continue;
         if (layout[id]) { mark(layout[id]); continue; }
         // 找空格
@@ -235,6 +243,7 @@ function normalizeLayout(input) {
     const srcVisible = src.visible && typeof src.visible === 'object' ? src.visible : {};
     for (const id of ALL_WIDGET_IDS) {
         if (WIDGETS[id].core) continue;
+        if (!widgetAvailable(WIDGETS[id])) continue;
         if (srcVisible[id] === true) visible[id] = true;
     }
     out.visible = visible;

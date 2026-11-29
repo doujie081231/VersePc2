@@ -325,12 +325,12 @@ const PageSettingsOther = {
                   安装并重启
                 </button>
                 <VButton variant="secondary" @click="showUpdateAnnouncement()">查看更新公告</VButton>
-                <VButton variant="secondary" @click="createDesktopShortcut()">创建桌面快捷方式</VButton>
+                <VButton variant="secondary" class="win-only" @click="createDesktopShortcut()">创建桌面快捷方式</VButton>
               </div>
             </div>
 
             <!-- 浏览器下载接管 -->
-            <div class="card">
+            <div class="card win-only">
               <h3>浏览器下载接管</h3>
               <p class="form-hint" style="margin-bottom:14px;">
                 装好后，在网页上点下载会自动召唤 VersePC2 并填好地址与文件名——真正的下载仍由你点「开始下载」。

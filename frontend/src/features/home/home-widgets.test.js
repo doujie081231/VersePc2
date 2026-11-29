@@ -5,6 +5,7 @@ import { resetDom } from '../../test-utils/dom.js';
 import {
   WIDGETS,
   OPTIONAL_WIDGETS,
+  widgetAvailable,
   CORE_WIDGETS,
   ALL_WIDGET_IDS,
   loadHomeLayout,
@@ -44,6 +45,14 @@ describe('控件注册表', () => {
       expect(typeof w.page).toBe('string');
       expect(w.page.length).toBeGreaterThan(0);
     }
+  });
+
+  it('Windows 专属控件带 winOnly 标记，非 Tauri 环境按可用处理', () => {
+    expect(WIDGETS['lan-enderlink'].winOnly).toBe(true);
+    expect(WIDGETS['lan-terracotta'].winOnly).toBeFalsy();
+    expect(WIDGETS['lan-portmap'].winOnly).toBeFalsy();
+    expect(widgetAvailable(WIDGETS['lan-enderlink'])).toBe(true);
+    expect(widgetAvailable(WIDGETS['lan-terracotta'])).toBe(true);
   });
 });
 
