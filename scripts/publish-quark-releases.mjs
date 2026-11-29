@@ -139,16 +139,17 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   const version = args.version || '';
   const win = args.win || '';
+  const winArm64 = args['win-arm64'] || '';
   const linux = args.linux || '';
   const macX64 = args['mac-x64'] || '';
   const macArm64 = args['mac-arm64'] || '';
 
   if (!version || !win) {
-    console.error('用法: node scripts/publish-quark-releases.mjs --version 1.9.2 --win <exe> [--linux <file>] [--mac-x64 <zip>] [--mac-arm64 <zip>]');
+    console.error('用法: node scripts/publish-quark-releases.mjs --version 1.9.2 --win <exe> [--win-arm64 <exe>] [--linux <file>] [--mac-x64 <zip>] [--mac-arm64 <zip>]');
     process.exit(1);
   }
 
-  uploadAndArchive('Windows', process.env.QUARK_WIN_FID || DEFAULT_WIN_FID, [win]);
+  uploadAndArchive('Windows', process.env.QUARK_WIN_FID || DEFAULT_WIN_FID, [win, winArm64].filter(Boolean));
   if (linux) uploadAndArchive('Linux', process.env.QUARK_LINUX_FID || DEFAULT_LINUX_FID, [linux]);
   const macFiles = [macX64, macArm64].filter(Boolean);
   if (macFiles.length > 0) uploadAndArchive('macOS', process.env.QUARK_MAC_FID || DEFAULT_MAC_FID, macFiles);
