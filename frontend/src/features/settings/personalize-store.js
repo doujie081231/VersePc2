@@ -4,6 +4,7 @@ import { showToast as showToast, showConfirmDialog as showConfirmDialog } from '
 import { clearCustomThemeVars as clearCustomThemeVars, syncCustomThemeColorUI as syncCustomThemeColorUI } from './custom-theme.js';
 import { getPersonalizeState, applyWallpaperByName, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue } from './personalize-apply.js';
 import { _updateCustomImagePreview } from './personalize-wallpaper.js';
+import { applyFontInk as applyFontInk, MODES as FONT_INK_MODES, DEFAULT_MODE as FONT_INK_DEFAULT, STORE_KEY as FONT_INK_KEY } from './font-ink.js';
 
 async function loadWallpaperSubState() {
   const st = getPersonalizeState();
@@ -124,6 +125,17 @@ async function loadPersonalizeStateIntoStore() {
     ? (startFullscreenSaved === '1' || startFullscreenSaved === true)
     : false;
 
+  // ── 文字配色：浅色 / 深色 ──
+  // 只有用户主动选过（choice 键存在）才沿用存档，否则用默认配色
+  const [savedFontInk, savedFontInkChoice] = await Promise.all([
+    bridge?.store?.get(FONT_INK_KEY),
+    bridge?.store?.get('versepc_font_ink_choice'),
+  ]);
+  st.fontInk = FONT_INK_MODES.includes(savedFontInkChoice)
+    ? savedFontInkChoice
+    : (FONT_INK_MODES.includes(savedFontInk) && savedFontInkChoice ? savedFontInk : FONT_INK_DEFAULT);
+  applyFontInk(st.fontInk);
+
   if (customColor) st.customColor = customColor;
   if (customLight !== null && customLight !== undefined) {
     st.customLight = customLight === true || customLight === 'true' || customLight === '1';
@@ -190,6 +202,7 @@ async function savePersonalizeSettings() {
     await bridge.store.set('versepc_nav_width', Number(settings.navWidth) || 80);
     await bridge.store.set('versepc_window_remember_size', settings.rememberWindowSize ? '1' : '0');
     await bridge.store.set('versepc_window_start_fullscreen', settings.startFullscreen ? '1' : '0');
+    await bridge.store.set(FONT_INK_KEY, st ? st.fontInk : FONT_INK_DEFAULT);
     showToast('个性化设置已保存', 'success');
   } catch (e) {
     showToast('保存失败: ' + e.message, 'error');

@@ -41,6 +41,9 @@ function updateGlare(element, event) {
   if (!rect.width || !rect.height) return;
   const x = ((event.clientX - rect.left) / rect.width) * 100;
   const y = ((event.clientY - rect.top) / rect.height) * 100;
+  // ���ΰ뾶�沣���ߴ����ţ�С���С��Ĺ��Σ��������Ĺ���
+  const size = Math.max(48, Math.min(240, Math.min(rect.width, rect.height) * 0.8));
+  target.style.setProperty('--glass-glare-size', size.toFixed(0) + 'px');
   target.style.setProperty('--glass-glare', '1');
   target.style.setProperty('--glass-x', Math.max(0, Math.min(100, x)).toFixed(1) + '%');
   target.style.setProperty('--glass-y', Math.max(0, Math.min(100, y)).toFixed(1) + '%');

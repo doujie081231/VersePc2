@@ -11,6 +11,8 @@ export const personalizeState = reactive({
   glassBlur: 30,
   liquidGlass: false,
   liquidGlassOpacity: 50,
+  // 文字配色：light=白/浅灰，dark=原本黑/深灰
+  fontInk: 'dark',
   minimalNav: false,
   hideNavLabels: false,
   autoCollapseNav: false,

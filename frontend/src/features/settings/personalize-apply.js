@@ -4,9 +4,11 @@ import { applyNavigationMode as applyNavigationMode } from './window-theme.js';
 import { showToast as showToast } from '../misc/ui-components.js';
 import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, setPanoramaTheme as setPanoramaTheme, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
 import { personalizeState as personalizeState } from './personalize-state.js';
+import { applyFontInk as applyFontInk } from './font-ink.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
 import { syncGlassWallpaperMirror } from './glass-wallpaper-mirror.js';
 import { initGlassSpecular } from './glass-specular.js';
+import { initGlassPageFade } from './glass-page-fade.js';
 
 function getPersonalizeState() {
   return personalizeState;
@@ -327,6 +329,8 @@ function syncLiquidGlassSurfaces(enabled) {
   // SDF canvas 外扩 10px、位移图用 inset=10 对齐元素边框，边缘不再采样到透明像素。
   initGlassEdgeOverlays(!!enabled);
   if (enabled) initGlassSpecular();
+  // 正文顶/底边缘的渐隐 + 加速虚化与液态玻璃开关无关，始终生效
+  initGlassPageFade(true);
 }
 
 function applyThemeColors(themeName) {

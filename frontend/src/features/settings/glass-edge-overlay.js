@@ -47,6 +47,25 @@ function buildMask(width, height, radius) {
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
 }
 
+/** ֻ��������һȦ���������֣�Ť����ɫɢֻ�����ڱ�Ե���ڲ���ȫ������ */
+function buildEdgeRing(width, height, radius) {
+  const band = Math.max(4, Math.min(7, Math.min(width, height) * 0.03));
+  const inset = Math.max(1.5, band * 0.35);
+  const blur = Math.max(2, band * 0.7);
+  const rectW = Math.max(1, width - inset * 2);
+  const rectH = Math.max(1, height - inset * 2);
+  const rx = Math.max(0, radius - inset);
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + width.toFixed(1) + '" height="' + height.toFixed(1) +
+    '" viewBox="0 0 ' + width.toFixed(1) + ' ' + height.toFixed(1) + '">' +
+    '<defs><filter id="b" x="-30%" y="-30%" width="160%" height="160%">' +
+    '<feGaussianBlur stdDeviation="' + blur.toFixed(2) + '"/></filter></defs>' +
+    '<rect x="' + inset.toFixed(1) + '" y="' + inset.toFixed(1) + '" width="' + rectW.toFixed(1) +
+    '" height="' + rectH.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="none" stroke="#fff" stroke-width="' +
+    (band * 2).toFixed(1) + '" filter="url(#b)"/></svg>';
+  return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+
 function makeOverlay(element) {
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-edge-canvas';

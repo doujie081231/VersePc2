@@ -1257,6 +1257,1390 @@ html[data-theme="dark"][data-liquid-glass] .theme-option.active {
     flex-shrink: 0;
 }
 
+.download-source-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ds-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+}
+
+.ds-item:hover {
+    background: var(--bg-hover);
+}
+
+.ds-item input[type="radio"] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+    flex-shrink: 0;
+}
+
+.ds-item input[type="radio"]:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--bg-card);
+}
+
+.ds-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.ds-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: auto;
+}
+
+.loader-dropdown {
+    position: relative;
+}
+
+.loader-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loader-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+}
+
+.loader-card:hover {
+    background: var(--bg-hover);
+}
+
+.loader-card.selected {
+    background: rgba(var(--accent-rgb), 0.06);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.loader-card-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+/* 页面标题栏去掉白色背景：直接压在壁纸上，不再挡住壁纸
+   layout.css 里 .page-header 是 color-mix(--bg-primary 88%) + blur(10px)，
+   这里同特异度覆盖（theme.css 后加载）；液态玻璃开关都生效 */
+.page-header,
+.md-tab-row {
+    background: transparent;
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ��Ե�߹��Ϊֻ���߿�� inset ��Ӱ�����ļ�ĩβ����tint ��ָ���ɫ */
+html[data-liquid-glass] #app .card::after,
+html[data-liquid-glass] #app .stat-card::after,
+html[data-liquid-glass] #app .home-hero::after,
+html[data-liquid-glass] #app .modal-content::after,
+html[data-liquid-glass] #app .toast::after,
+html[data-liquid-glass] #app .title-bar::after,
+html[data-liquid-glass] #app .sidebar::after,
+html[data-liquid-glass] body.minimal-nav #app .sidebar::after,
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after {
+    background:
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+html[data-liquid-glass] .floating-window-controls::after {
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+* theme.css — 自定义主题色、壁纸与液态玻璃覆盖 */
+.custom-theme-color-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+#custom-theme-color-input {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
+}
+
+#custom-theme-color-input:hover {
+    border-color: var(--accent);
+    transform: scale(1.08);
+}
+
+#custom-theme-color-input::-webkit-color-swatch-wrapper {
+    padding: 3px;
+}
+
+#custom-theme-color-input::-webkit-color-swatch {
+    border: none;
+    border-radius: 50%;
+}
+
+#custom-theme-color-input::-moz-color-swatch {
+    border: none;
+    border-radius: 50%;
+}
+
+.custom-theme-color-value {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 12px;
+    color: var(--accent-ink);
+    margin-left: 6px;
+    text-transform: uppercase;
+}
+
+.custom-theme-presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.custom-theme-preset {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s var(--ease-out-expo), border-color 0.15s var(--ease-out-expo), box-shadow 0.15s var(--ease-out-expo);
+}
+
+.custom-theme-preset:hover {
+    transform: scale(1.15);
+}
+
+.custom-theme-preset.active {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 2px var(--bg-primary), 0 0 8px rgba(0, 0, 0, 0.4);
+}
+
+.wallpaper-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.wallpaper-picker-text-only {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.wallpaper-picker-text-only .wallpaper-option {
+    padding: 10px 12px;
+    justify-content: center;
+}
+
+.wallpaper-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 6px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-tertiary);
+    cursor: pointer;
+    transition: border-color 0.2s var(--ease-out-expo), background-color 0.2s var(--ease-out-expo), box-shadow 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
+}
+
+.wallpaper-option:hover {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+}
+
+.wallpaper-option.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary));
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.wallpaper-preview {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+#wp-preview-panorama {
+    background: linear-gradient(180deg, #5090dc 0%, #64a0e6 30%, #96c87a 55%, #5a9e32 60%, #6e6e6e 80%);
+}
+
+#wp-preview-none {
+    background: var(--bg-primary, #0a0a0a);
+    border: 1px dashed var(--border, rgba(255,255,255,0.08));
+}
+
+.wp-preview-icon {
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.7);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+}
+
+.wallpaper-name {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.wallpaper-option.active .wallpaper-name {
+    color: var(--text-primary);
+}
+
+.panorama-theme-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-tertiary);
+    cursor: pointer;
+    transition: border-color 0.2s var(--ease-out-expo), background-color 0.2s var(--ease-out-expo), box-shadow 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
+}
+
+.panorama-theme-option:hover {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+}
+
+.panorama-theme-option.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary));
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.panorama-theme-option.active .wallpaper-name {
+    color: var(--text-primary);
+}
+
+#wp-preview-custom-image {
+    background: linear-gradient(135deg, #2a2a2a 0%, #3a3a3a 50%, #2a2a2a 100%);
+}
+
+#wp-preview-custom-video {
+    background: linear-gradient(135deg, #1a1a2a 0%, #2a1a2a 50%, #1a1a2a 100%);
+}
+
+.custom-wallpaper-file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.custom-wallpaper-file-name {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+}
+
+.wallpaper-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--bg-tertiary);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+}
+
+.wallpaper-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.wallpaper-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+.custom-wallpaper-drop-zone {
+    margin-top: 8px;
+    padding: 16px;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: border-color 0.2s var(--ease-out-expo), background-color 0.2s var(--ease-out-expo), color 0.2s var(--ease-out-expo);
+    cursor: pointer;
+}
+
+.custom-wallpaper-drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.08);
+    color: var(--accent-ink);
+}
+
+.wp-preview-thumb {
+    border-radius: 4px;
+}
+
+/* 壁纸模式的液态玻璃底色：深色玻璃保证浅色壁纸上的文字可读 */
+#app.wp-light {
+    --liquid-rgb: 26, 27, 32;
+}
+#app.wp-dark {
+    --liquid-rgb: 18, 19, 24;
+}
+
+#app.wp-light .sidebar {
+    background: rgba(20, 20, 20, 0.88);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-light .card {
+    background: rgba(20, 20, 20, 0.75);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-light .title-bar {
+    background: rgba(20, 20, 20, 0.8);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-light .nav-item {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+#app.wp-light .nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+#app.wp-light .nav-item.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+#app.wp-light .card h3,
+#app.wp-light .card label,
+#app.wp-light .card .form-group label {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+#app.wp-light .text-secondary,
+#app.wp-light .text-muted {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+#app.wp-light .btn {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+#app.wp-light input,
+#app.wp-light select,
+#app.wp-light textarea,
+#app.wp-light .text-input,
+#app.wp-light .select-input,
+#app.wp-light .search-input {
+    background: rgba(30, 30, 30, 0.85);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+#app.wp-light input::placeholder,
+#app.wp-light .text-input::placeholder,
+#app.wp-light .search-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+#app.wp-light .custom-select-trigger {
+    background: rgba(30, 30, 30, 0.85);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+#app.wp-light .custom-select.open .custom-select-trigger {
+    border-color: var(--accent);
+}
+
+#app.wp-light .custom-select-option {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+#app.wp-light .custom-select-option:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+#app.wp-light .custom-select-option.selected {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+#app.wp-light .stat-card {
+    background: rgba(20, 20, 20, 0.75);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-light .home-hero {
+    background: linear-gradient(135deg, rgba(20, 20, 20, 0.75), rgba(30, 30, 30, 0.6));
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-light .toast {
+    background: rgba(20, 20, 20, 0.85);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-light .mod-item,
+#app.wp-light .modmgr-item,
+#app.wp-light .mod-featured-card,
+#app.wp-light .mdv-group,
+#app.wp-light .version-item,
+#app.wp-light .version-grid-item,
+#app.wp-light .mod-version-item,
+#app.wp-light .loader-card,
+#app.wp-light .lver-item,
+#app.wp-light .ds-item,
+#app.wp-light .dl-task,
+#app.wp-light .download-item,
+#app.wp-light .world-item,
+#app.wp-light .md-dep-item,
+#app.wp-light .java-item,
+#app.wp-light .java-download-item {
+    background: rgba(20, 20, 20, 0.75);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark .sidebar {
+    background: rgba(10, 10, 10, 0.88);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark .card {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark .title-bar {
+    background: rgba(10, 10, 10, 0.8);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark input,
+#app.wp-dark select,
+#app.wp-dark textarea,
+#app.wp-dark .text-input,
+#app.wp-dark .select-input,
+#app.wp-dark .search-input {
+    background: rgba(20, 20, 20, 0.9);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f0f0f0;
+}
+
+#app.wp-dark input::placeholder,
+#app.wp-dark .text-input::placeholder,
+#app.wp-dark .search-input::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+#app.wp-dark .custom-select-trigger {
+    background: rgba(20, 20, 20, 0.9);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f0f0f0;
+}
+
+#app.wp-dark .custom-select.open .custom-select-trigger {
+    border-color: var(--accent);
+}
+
+#app.wp-dark .stat-card {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark .home-hero {
+    background: linear-gradient(135deg, rgba(10, 10, 10, 0.75), rgba(20, 20, 20, 0.6));
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark .toast {
+    background: rgba(10, 10, 10, 0.85);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+#app.wp-dark .mod-item,
+#app.wp-dark .modmgr-item,
+#app.wp-dark .mod-featured-card,
+#app.wp-dark .mdv-group,
+#app.wp-dark .version-item,
+#app.wp-dark .version-grid-item,
+#app.wp-dark .mod-version-item,
+#app.wp-dark .loader-card,
+#app.wp-dark .lver-item,
+#app.wp-dark .ds-item,
+#app.wp-dark .dl-task,
+#app.wp-dark .download-item,
+#app.wp-dark .world-item,
+#app.wp-dark .md-dep-item,
+#app.wp-dark .java-item,
+#app.wp-dark .java-download-item {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+/* 全景模式下自定义下拉框适配 */
+#app.wp-light .custom-select-dropdown,
+#app.wp-dark .custom-select-dropdown {
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+#app.wp-light .custom-select-dropdown {
+    background: rgba(30, 30, 30, 0.92);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+#app.wp-dark .custom-select-dropdown {
+    background: rgba(14, 14, 14, 0.92);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+#app.wp-light .form-group,
+#app.wp-dark .form-group {
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+#app .card,
+#app .title-bar {
+    transition: background 0.4s ease;
+}
+
+[data-no-glass] .title-bar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-primary) !important;
+}
+
+/* 关闭毛玻璃：仅当液态玻璃也未开启时才将侧边栏退化为纯色，
+   液态玻璃（data-liquid-glass）是独立开关，二者同时开启时侧边栏保留玻璃效果 */
+html[data-no-glass]:not([data-liquid-glass]) .sidebar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-primary) !important;
+}
+
+[data-no-glass] .card,
+[data-no-glass] .stat-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-card) !important;
+}
+
+[data-no-glass] .home-hero {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary)) !important;
+}
+
+[data-no-glass] .toast {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-card) !important;
+}
+
+[data-no-glass] .mod-item,
+[data-no-glass] .modmgr-item,
+[data-no-glass] .mod-featured-card,
+[data-no-glass] .mdv-group,
+[data-no-glass] .version-item,
+[data-no-glass] .version-grid-item,
+[data-no-glass] .mod-version-item,
+[data-no-glass] .loader-card,
+[data-no-glass] .lver-item,
+[data-no-glass] .ds-item,
+[data-no-glass] .dl-task,
+[data-no-glass] .download-item,
+[data-no-glass] .world-item,
+[data-no-glass] .md-dep-item,
+[data-no-glass] .java-item,
+[data-no-glass] .java-download-item {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-card) !important;
+}
+
+[data-no-glass] #app.wp-light .sidebar,
+[data-no-glass] #app.wp-dark .sidebar,
+[data-no-glass] #app.wp-light .card,
+[data-no-glass] #app.wp-dark .card,
+[data-no-glass] #app.wp-light .title-bar,
+[data-no-glass] #app.wp-dark .title-bar,
+[data-no-glass] #app.wp-light .stat-card,
+[data-no-glass] #app.wp-dark .stat-card,
+[data-no-glass] #app.wp-light .home-hero,
+[data-no-glass] #app.wp-dark .home-hero,
+[data-no-glass] #app.wp-light .toast,
+[data-no-glass] #app.wp-dark .toast,
+[data-no-glass] #app.wp-light .mod-item,
+[data-no-glass] #app.wp-dark .mod-item,
+[data-no-glass] #app.wp-light .modmgr-item,
+[data-no-glass] #app.wp-dark .modmgr-item,
+[data-no-glass] #app.wp-light .mod-featured-card,
+[data-no-glass] #app.wp-dark .mod-featured-card,
+[data-no-glass] #app.wp-light .mdv-group,
+[data-no-glass] #app.wp-dark .mdv-group,
+[data-no-glass] #app.wp-light .version-item,
+[data-no-glass] #app.wp-dark .version-item,
+[data-no-glass] #app.wp-light .version-grid-item,
+[data-no-glass] #app.wp-dark .version-grid-item,
+[data-no-glass] #app.wp-light .mod-version-item,
+[data-no-glass] #app.wp-dark .mod-version-item,
+[data-no-glass] #app.wp-light .loader-card,
+[data-no-glass] #app.wp-dark .loader-card,
+[data-no-glass] #app.wp-light .lver-item,
+[data-no-glass] #app.wp-dark .lver-item,
+[data-no-glass] #app.wp-light .ds-item,
+[data-no-glass] #app.wp-dark .ds-item,
+[data-no-glass] #app.wp-light .dl-task,
+[data-no-glass] #app.wp-dark .dl-task,
+[data-no-glass] #app.wp-light .download-item,
+[data-no-glass] #app.wp-dark .download-item,
+[data-no-glass] #app.wp-light .world-item,
+[data-no-glass] #app.wp-dark .world-item,
+[data-no-glass] #app.wp-light .md-dep-item,
+[data-no-glass] #app.wp-dark .md-dep-item,
+[data-no-glass] #app.wp-light .java-item,
+[data-no-glass] #app.wp-dark .java-item,
+[data-no-glass] #app.wp-light .java-download-item,
+[data-no-glass] #app.wp-dark .java-download-item {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+[data-no-glass] #app.wp-light input,
+[data-no-glass] #app.wp-light select,
+[data-no-glass] #app.wp-light textarea,
+[data-no-glass] #app.wp-light .text-input,
+[data-no-glass] #app.wp-light .select-input,
+[data-no-glass] #app.wp-light .search-input,
+[data-no-glass] #app.wp-light .custom-select-trigger {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+[data-no-glass] #app.wp-dark input,
+[data-no-glass] #app.wp-dark select,
+[data-no-glass] #app.wp-dark textarea,
+[data-no-glass] #app.wp-dark .text-input,
+[data-no-glass] #app.wp-dark .select-input,
+[data-no-glass] #app.wp-dark .search-input,
+[data-no-glass] #app.wp-dark .custom-select-trigger {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+[data-no-glass] #app.wp-light .custom-select-dropdown,
+[data-no-glass] #app.wp-dark .custom-select-dropdown {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* ============================================================================
+ * 液态玻璃效果（Liquid Glass）
+ * ----------------------------------------------------------------------------
+ * 整体透明度由 --liquid-alpha 控制（1=不透明，0=完全透明），背景虚化由
+ * --liquid-blur 控制；两者组合即可得到从纯色面板到磨砂玻璃再到全透明的效果。
+ * 作用范围：仅限重要界面的大块元素（标题栏 / 侧边栏 / 卡片 / 首页 / 弹窗 / 提示）。
+ * 特征：更通透鲜艳（高饱和 + 明亮）、细腻白光高光描边（模拟水晶折射）、柔和内高光。
+ * 性能：只覆盖少量大元素，避免大量小元素叠加合成层；开启该模式时关闭动画循环。
+ * ========================================================================== */
+/* 液态玻璃开启时，玻璃面板以 #app 为 backdrop 根来采样镜像画布；
+   关闭 content-area / page 的合成层隔离，避免 backdrop 被截断在页面内部 */
+html[data-liquid-glass] .content-area {
+    will-change: auto;
+    animation: none;
+    transform: none;
+}
+html[data-liquid-glass] .page.active {
+    transform: none;
+    backface-visibility: visible;
+}
+
+/* 卡片 / 弹窗 / 提示的液态玻璃：通透底（低透明度让背景透出）+
+   背景模糊 + 细腻高光边缘，模拟苹果 Liquid Glass：玻璃本身几乎透明，
+   靠折射与描边体现质感。侧边栏与圆形开关按钮的"真折射"由
+   js/app/liquid-glass.js 以 SDF 位移贴图动态注入 backdrop-filter。 */
+[data-liquid-glass] .title-bar,
+[data-liquid-glass] .card,
+[data-liquid-glass] .stat-card,
+[data-liquid-glass] .home-hero,
+[data-liquid-glass] .modal-content,
+[data-liquid-glass] .toast {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.05);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.05);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+        inset 1.8px 3px 0 -2px rgba(255, 255, 255, 0.85),
+        inset -2px -2px 0 -2px rgba(255, 255, 255, 0.6),
+        inset 0 -3px 4px 0 rgba(0, 0, 0, 0.06),
+        0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* 侧边栏专属液态玻璃：通透半透明底（背景透出）+ 亮白边缘高光，
+   顶部斜向镜面反光由 ::before 叠加。胶囊的定位/形状由 layout.css 统一控制，
+   此处只调整玻璃质感，不得覆盖 position / 圆角 */
+[data-liquid-glass] .sidebar {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--liquid-blur, 0px)) saturate(1.5) brightness(1.04);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+        inset 1px 0 0 rgba(255, 255, 255, 0.35),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+        0 18px 40px rgba(0, 0, 0, 0.14),
+        0 6px 16px rgba(0, 0, 0, 0.08);
+}
+/* 玻璃表面镜面高光：斜向白光渐变，模拟苹果玻璃的高光质感（在冷灰蓝底上清晰可见）
+   折射层形状与定位由 layout.css 统一控制，此处只增强高光强度 */
+[data-liquid-glass] .sidebar::before {
+    background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.3) 28%,
+        rgba(255, 255, 255, 0) 55%
+    );
+}
+
+/* 简约导航栏：iOS 26 Liquid Glass
+   - 透明底 + 定向 specular 高光 + 1px 定向玻璃边缘（不做整圈白边/白底）
+   - ::before 为跟随指针的 glare；::after 为边缘高光
+   - 图标/文字改为白色 + 阴影，保证在深色视频壁纸上的可读性 */
+html[data-liquid-glass] body.minimal-nav #app .sidebar {
+    border-color: transparent;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.18) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    box-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.24),
+        0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+html[data-liquid-glass] body.minimal-nav #app .sidebar > * {
+    position: relative;
+    z-index: 3;
+}
+
+html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+            rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
+            rgba(255, 255, 255, 0) 70%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+
+html[data-liquid-glass] body.minimal-nav #app .sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active),
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn:not(.active) {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active) .nav-icon-svg,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn:not(.active) svg {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+html[data-liquid-glass] body.minimal-nav #app .nav-btn:not(.active):hover,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn:not(.active):hover {
+    background: rgba(255, 255, 255, 0.10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+html[data-liquid-glass] body.minimal-nav #app .nav-btn.active,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn.active {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 48%),
+        color-mix(in srgb, var(--accent) 82%, transparent);
+    color: var(--accent-text);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.30),
+        0 3px 10px rgba(0, 0, 0, 0.20);
+}
+
+/* 顶部圆形开关：同一套玻璃材质 */
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab {
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.18) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    border-color: transparent;
+    color: rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.25),
+        0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
+    z-index: 2;
+    background:
+        radial-gradient(circle 22px at var(--glass-x, 50%) var(--glass-y, 45%),
+            rgba(255, 255, 255, 0.30) 0%,
+            rgba(255, 255, 255, 0.08) 42%,
+            rgba(255, 255, 255, 0) 75%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.18) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab svg {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab:hover {
+    background:
+        radial-gradient(circle 30px at var(--glass-x, 50%) var(--glass-y, 45%),
+            rgba(255, 255, 255, 0.32) 0%,
+            rgba(255, 255, 255, 0.06) 48%,
+            rgba(255, 255, 255, 0.01) 78%),
+        rgba(var(--liquid-rgb), calc(var(--liquid-alpha) + 0.08));
+}
+
+/* 深色 / 壁纸深色基底下的液态玻璃：半透明深色底（背景透出）+ 背景折射弯曲，
+   深色下比浅色略实以保证文字可读性 */
+[data-liquid-glass] #app.wp-light .sidebar,
+[data-liquid-glass] #app.wp-light .home-hero,
+[data-liquid-glass] #app.wp-light .title-bar {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.6) brightness(1.02);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 8px 32px rgba(0, 0, 0, 0.28);
+}
+[data-liquid-glass] #app.wp-light .card,
+[data-liquid-glass] #app.wp-light .stat-card,
+[data-liquid-glass] #app.wp-light .toast,
+[data-liquid-glass] #app.wp-light .modal-content {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 8px 32px rgba(0, 0, 0, 0.28);
+}
+
+/* 深色主题下：侧边栏半透明深色玻璃，卡片/弹窗/提示同样通透但保底可读 */
+html[data-theme="dark"][data-liquid-glass] .sidebar,
+html[data-theme="dark"][data-liquid-glass] .home-hero,
+html[data-theme="dark"][data-liquid-glass] .title-bar {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 8px 32px rgba(0, 0, 0, 0.3);
+}
+html[data-theme="dark"][data-liquid-glass] .card,
+html[data-theme="dark"][data-liquid-glass] .stat-card,
+html[data-theme="dark"][data-liquid-glass] .toast,
+html[data-theme="dark"][data-liquid-glass] .modal-content {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.12 * var(--liquid-alpha))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--liquid-alpha))) 100%
+        ),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(1.5) brightness(1.02);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* iOS 26 Liquid Glass：其他玻璃面板统一材质
+   透明底 + 圆形指针高光 + 定向 specular；去掉整圈白边 */
+html[data-liquid-glass] #app .title-bar,
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .modal-content,
+html[data-liquid-glass] #app .toast {
+    border-color: transparent;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.16),
+        0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* 经典导航/简约导航的非活动按钮都不铺浅色底，指针光晕才能透出来 */
+html[data-liquid-glass] #app .sidebar .nav-btn:not(.active),
+html[data-liquid-glass] #app .sidebar .nav-sub-btn:not(.active) {
+    background: transparent;
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab,
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .toast,
+html[data-liquid-glass] .floating-window-controls {
+    overflow: hidden;
+}
+
+/* 卡片/弹窗/提示：只在边缘做 9px 折射带 + RGB 色散，内部仍走背景虚化 */
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .toast,
+html[data-liquid-glass] #app .title-bar {
+    position: relative;
+}
+
+html[data-liquid-glass] #app .card > *,
+html[data-liquid-glass] #app .stat-card > *,
+html[data-liquid-glass] #app .home-hero > *,
+html[data-liquid-glass] #app .modal-content > *,
+html[data-liquid-glass] #app .toast > *,
+html[data-liquid-glass] #app .title-bar > * {
+    position: relative;
+    z-index: 3;
+}
+
+/* 卡片/弹窗的指针光晕独立于 SDF 透镜层，避免被边缘扭曲拉扯 */
+html[data-liquid-glass] #app .card::before,
+html[data-liquid-glass] #app .stat-card::before,
+html[data-liquid-glass] #app .home-hero::before,
+html[data-liquid-glass] #app .modal-content::before,
+html[data-liquid-glass] #app .toast::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+        rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
+        rgba(255, 255, 255, 0) 70%);
+}
+
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab > * {
+    position: relative;
+    z-index: 3;
+}
+
+html[data-liquid-glass] .floating-window-controls > * {
+    position: relative;
+    z-index: 3;
+}
+
+html[data-liquid-glass] #app .card::after,
+html[data-liquid-glass] #app .stat-card::after,
+html[data-liquid-glass] #app .home-hero::after,
+html[data-liquid-glass] #app .modal-content::after,
+html[data-liquid-glass] #app .toast::after,
+html[data-liquid-glass] #app .title-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+/* 经典侧栏同样去掉白边/白光，改为同一套玻璃语言；简约胶囊由更高优先级规则覆盖 */
+html[data-liquid-glass] #app .sidebar {
+    border-color: transparent;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.14),
+        0 6px 16px rgba(0, 0, 0, 0.08);
+}
+html[data-liquid-glass] #app .sidebar > * {
+    position: relative;
+    z-index: 3;
+}
+html[data-liquid-glass] #app .sidebar::before {
+    z-index: 2;
+    background:
+        radial-gradient(circle 220px at var(--glass-x, 30%) var(--glass-y, 0%),
+            rgba(255, 255, 255, calc(0.13 * var(--glass-glare, 0))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--glass-glare, 0))) 42%,
+            rgba(255, 255, 255, 0) 70%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+html[data-liquid-glass] #app .sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+/* 经典侧栏原先一刀切隐藏了 ::before/::after；液态玻璃下恢复光晕与 tint 层 */
+html[data-liquid-glass] body.classic-nav #app .sidebar::before,
+html[data-liquid-glass] body.classic-nav #app .sidebar::after {
+    display: block;
+}
+
+/* 顶部窗口按钮：去掉白色描边/高光 */
+html[data-liquid-glass] .floating-window-controls {
+    border-color: transparent;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.5) brightness(1.04);
+    color: rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.18),
+        0 2px 8px rgba(0, 0, 0, 0.08);
+}
+html[data-liquid-glass] .floating-window-controls::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        radial-gradient(circle 28px at var(--glass-x, 50%) var(--glass-y, 45%),
+            rgba(255, 255, 255, 0.30) 0%,
+            rgba(255, 255, 255, 0.04) 45%,
+            rgba(255, 255, 255, 0) 75%);
+    mix-blend-mode: screen;
+    opacity: calc(0.85 * var(--glass-glare, 0));
+}
+html[data-liquid-glass] .floating-window-controls .win-btn {
+    color: rgba(255, 255, 255, 0.9);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+html[data-liquid-glass] .floating-window-controls .win-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+html[data-liquid-glass] .floating-window-controls .win-btn-close:hover {
+    background: #e81123;
+    color: #fff;
+}
+html[data-liquid-glass] .floating-window-controls::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 0 12px rgba(255, 255, 255, 0.05),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* tint 层压到与壁纸副本同层：光晕在 tint 之上，内容再压住光晕 */
+html[data-liquid-glass] body.minimal-nav #app .sidebar::after,
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after,
+html[data-liquid-glass] #app .card::after,
+html[data-liquid-glass] #app .stat-card::after,
+html[data-liquid-glass] #app .home-hero::after,
+html[data-liquid-glass] #app .modal-content::after,
+html[data-liquid-glass] #app .toast::after,
+html[data-liquid-glass] #app .title-bar::after,
+html[data-liquid-glass] #app .sidebar::after,
+html[data-liquid-glass] .floating-window-controls::after {
+    z-index: 1;
+}
+
+/* 液态玻璃下滑条需要即时反馈：缩短背景过渡，避免拖动透明度时明显滞后 */
+[data-liquid-glass] #app .card,
+[data-liquid-glass] #app .title-bar,
+[data-liquid-glass] #app .stat-card,
+[data-liquid-glass] #app .home-hero,
+[data-liquid-glass] #app .modal-content,
+[data-liquid-glass] #app .toast {
+    transition: background 0.12s ease;
+}
+
+/* 游戏运行时：液态玻璃也关闭，避免运行时抢占 GPU 合成资源 */
+body.game-running:not([data-no-glass]) .sidebar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* 液态玻璃下的可点击卡片：给实色底座，避免选中/悬停时靠半透明背景导致内容全透看不清。
+   版本项、模组项、服务器项等可点击行在液态玻璃模式下保持可读 */
+[data-liquid-glass] .version-item,
+[data-liquid-glass] .mod-item,
+[data-liquid-glass] .mod-version-item,
+[data-liquid-glass] .mod-featured-card,
+[data-liquid-glass] .home-current-version-card,
+[data-liquid-glass] .java-source-item,
+[data-liquid-glass] .loader-option,
+[data-liquid-glass] .custom-select-trigger,
+[data-liquid-glass] .ps-card,
+[data-liquid-glass] .wallpaper-option,
+[data-liquid-glass] .panorama-theme-option {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.62) 0%,
+        rgba(240, 243, 249, 0.52) 100%
+    );
+    backdrop-filter: blur(4px) saturate(1.2);
+    -webkit-backdrop-filter: blur(4px) saturate(1.2);
+}
+[data-liquid-glass] .version-item:hover,
+[data-liquid-glass] .mod-item:hover,
+[data-liquid-glass] .mod-version-item:hover,
+[data-liquid-glass] .mod-featured-card:hover,
+[data-liquid-glass] .home-current-version-card:hover,
+[data-liquid-glass] .java-source-item:hover,
+[data-liquid-glass] .loader-option:hover,
+[data-liquid-glass] .ps-card:hover,
+[data-liquid-glass] .wallpaper-option:hover,
+[data-liquid-glass] .panorama-theme-option:hover {
+    background: var(--bg-hover);
+}
+[data-liquid-glass] .version-item.selected,
+[data-liquid-glass] .mod-item.selected,
+[data-liquid-glass] .loader-option.selected,
+[data-liquid-glass] .wallpaper-option.active,
+[data-liquid-glass] .panorama-theme-option.active,
+[data-liquid-glass] .theme-option.active {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(240, 243, 249, 0.66) 100%
+    );
+}
+
+/* 液态玻璃下：壁纸/全景选项使用固定浅色玻璃，文字用深色；主题选项跟随当前主题文字色。
+   选中态统一深色，避免白字压在浅色玻璃上 */
+[data-liquid-glass] .theme-option .theme-name {
+    color: var(--text-secondary);
+    text-shadow: none;
+}
+[data-liquid-glass] .wallpaper-option .wallpaper-name,
+[data-liquid-glass] .panorama-theme-option .wallpaper-name {
+    color: #14171d;
+    text-shadow: none;
+}
+[data-liquid-glass] .theme-option.active .theme-name,
+[data-liquid-glass] .wallpaper-option.active .wallpaper-name,
+[data-liquid-glass] .panorama-theme-option.active .wallpaper-name {
+    color: #14171d;
+    text-shadow: none;
+}
+
+/* 深色主题 / 深色壁纸下的可点击卡片：实深色底座保底可读 */
+html[data-theme="dark"][data-liquid-glass] .version-item,
+html[data-theme="dark"][data-liquid-glass] .mod-item,
+html[data-theme="dark"][data-liquid-glass] .mod-version-item,
+html[data-theme="dark"][data-liquid-glass] .mod-featured-card,
+html[data-theme="dark"][data-liquid-glass] .home-current-version-card,
+html[data-theme="dark"][data-liquid-glass] .java-source-item,
+html[data-theme="dark"][data-liquid-glass] .loader-option,
+html[data-theme="dark"][data-liquid-glass] .ps-card,
+html[data-theme="dark"][data-liquid-glass] .wallpaper-option,
+html[data-theme="dark"][data-liquid-glass] .panorama-theme-option {
+    background: linear-gradient(
+        180deg,
+        rgba(30, 31, 36, 0.72) 0%,
+        rgba(24, 25, 30, 0.6) 100%
+    );
+}
+html[data-theme="dark"][data-liquid-glass] .version-item:hover,
+html[data-theme="dark"][data-liquid-glass] .mod-item:hover,
+html[data-theme="dark"][data-liquid-glass] .mod-version-item:hover,
+html[data-theme="dark"][data-liquid-glass] .mod-featured-card:hover,
+html[data-theme="dark"][data-liquid-glass] .home-current-version-card:hover,
+html[data-theme="dark"][data-liquid-glass] .java-source-item:hover,
+html[data-theme="dark"][data-liquid-glass] .loader-option:hover,
+html[data-theme="dark"][data-liquid-glass] .ps-card:hover,
+html[data-theme="dark"][data-liquid-glass] .wallpaper-option:hover,
+html[data-theme="dark"][data-liquid-glass] .panorama-theme-option:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"][data-liquid-glass] .version-item.selected,
+html[data-theme="dark"][data-liquid-glass] .mod-item.selected,
+html[data-theme="dark"][data-liquid-glass] .loader-option.selected,
+html[data-theme="dark"][data-liquid-glass] .wallpaper-option.active,
+html[data-theme="dark"][data-liquid-glass] .panorama-theme-option.active,
+html[data-theme="dark"][data-liquid-glass] .theme-option.active {
+    background: linear-gradient(
+        180deg,
+        rgba(40, 42, 48, 0.82) 0%,
+        rgba(28, 29, 34, 0.7) 100%
+    );
+}
+
+.color-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.color-input {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.color-preview-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.color-preview-dot {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+}
 
 .download-source-list {
     display: flex;
@@ -1353,7 +2737,6 @@ html[data-theme="dark"][data-liquid-glass] .theme-option.active {
     flex-shrink: 0;
 }
 
-
 /* 页面标题栏去掉白色背景：直接压在壁纸上，不再挡住壁纸
    layout.css 里 .page-header 是 color-mix(--bg-primary 88%) + blur(10px)，
    这里同特异度覆盖（theme.css 后加载）；液态玻璃开关都生效 */
@@ -1363,4 +2746,436 @@ html[data-theme="dark"][data-liquid-glass] .theme-option.active {
     border-bottom-color: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+}
+
+/* ��Ե�߹��Ϊֻ���߿�� inset ��Ӱ�����ļ�ĩβ����tint ��ָ���ɫ */
+html[data-liquid-glass] #app .card::after,
+html[data-liquid-glass] #app .stat-card::after,
+html[data-liquid-glass] #app .home-hero::after,
+html[data-liquid-glass] #app .modal-content::after,
+html[data-liquid-glass] #app .toast::after,
+html[data-liquid-glass] #app .title-bar::after,
+html[data-liquid-glass] #app .sidebar::after,
+html[data-liquid-glass] body.minimal-nav #app .sidebar::after,
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::after {
+    background:
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+html[data-liquid-glass] .floating-window-controls::after {
+    background:
+        linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
+        rgba(var(--liquid-rgb), var(--liquid-alpha));
+}
+
+
+/* ��������Ӧ���뾶�沣���ߴ磨--glass-glare-size�������ĸ��� */
+html[data-liquid-glass] #app .card::before,
+html[data-liquid-glass] #app .stat-card::before,
+html[data-liquid-glass] #app .home-hero::before,
+html[data-liquid-glass] #app .modal-content::before,
+html[data-liquid-glass] #app .toast::before,
+html[data-liquid-glass] #app .title-bar::before {
+    background: radial-gradient(circle var(--glass-glare-size, 190px) at var(--glass-x, 30%) var(--glass-y, 0%),
+        rgba(255, 255, 255, calc(0.17 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.045 * var(--glass-glare, 0))) 45%,
+        rgba(255, 255, 255, 0) 75%);
+}
+
+html[data-liquid-glass] #app .sidebar::before,
+html[data-liquid-glass] body.minimal-nav #app .sidebar::before {
+    background: radial-gradient(circle var(--glass-glare-size, 96px) at var(--glass-x, 50%) var(--glass-y, 0%),
+        rgba(255, 255, 255, calc(0.42 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.10 * var(--glass-glare, 0))) 45%,
+        rgba(255, 255, 255, 0) 100%);
+}
+
+html[data-liquid-glass] .floating-window-controls::before {
+    background: radial-gradient(circle var(--glass-glare-size, 60px) at var(--glass-x, 50%) var(--glass-y, 45%),
+        rgba(255, 255, 255, calc(0.42 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.08 * var(--glass-glare, 0))) 45%,
+        rgba(255, 255, 255, 0) 100%);
+}
+
+html[data-liquid-glass] .tab-group::before {
+    background: radial-gradient(circle var(--glass-glare-size, 70px) at var(--glass-x, 50%) var(--glass-y, 50%),
+        rgba(255, 255, 255, calc(0.42 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.08 * var(--glass-glare, 0))) 45%,
+        rgba(255, 255, 255, 0) 100%);
+}
+
+/* ����/չ��������ť�����ϽǴ��ڰ�ť�����θ���һ�� */
+html[data-liquid-glass] body.minimal-nav .sidebar-toggle-fab::before {
+    background: radial-gradient(circle calc(var(--glass-glare-size, 48px) * 1.8) at var(--glass-x, 50%) var(--glass-y, 50%),
+        rgba(255, 255, 255, calc(0.45 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.10 * var(--glass-glare, 0))) 45%,
+        rgba(255, 255, 255, 0) 100%);
+}
+
+html[data-liquid-glass] .floating-window-controls::before {
+    background: radial-gradient(circle calc(var(--glass-glare-size, 60px) * 1.7) at var(--glass-x, 50%) var(--glass-y, 45%),
+        rgba(255, 255, 255, calc(0.45 * var(--glass-glare, 0))) 0%,
+        rgba(255, 255, 255, calc(0.09 * var(--glass-glare, 0))) 45%,
+        rgba(255, 255, 255, 0) 100%);
+}
+
+/* ��Դ�б��10% �黯 + 70% ͸�������ԭ���İ׵׿�Ƭ�� */
+html[data-liquid-glass] #app .mod-item,
+html[data-liquid-glass] #app .mod-item-clickable,
+html[data-liquid-glass] #app .modmgr-item {
+    background: rgba(var(--liquid-rgb), 0.46) !important;
+    border-color: transparent !important;
+    -webkit-backdrop-filter: blur(7px) saturate(1.35) brightness(1.02) !important;
+    backdrop-filter: blur(7px) saturate(1.35) brightness(1.02) !important;
+    box-shadow: none !important;
+}
+
+html[data-liquid-glass] #app .mod-item:hover,
+html[data-liquid-glass] #app .mod-item-clickable:hover {
+    background: rgba(var(--liquid-rgb), 0.64) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(1.35) brightness(1.04) !important;
+    backdrop-filter: blur(12px) saturate(1.35) brightness(1.04) !important;
+}
+
+/* �Ҳ���Ϣ��飺100% ͸�� + 10px ����ģ�� */
+html[data-liquid-glass] #app .md-sidebar-section,
+html[data-liquid-glass] #app .md-sidebar-tag,
+html[data-liquid-glass] #app .md-sidebar-link {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.3) brightness(1.02) !important;
+    backdrop-filter: blur(10px) saturate(1.3) brightness(1.02) !important;
+}
+
+/* ��Դ����ҳҳǩ����ǿ��ȥ���׵ף�resource-detail.css ����������δ�� important�� */
+#app .md-tab-row,
+html[data-liquid-glass] #app .md-tab-row {
+    background: transparent !important;
+    border-bottom-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* ��Դ����ҳҳǩ��оƬ��10% �黯 + 90% ͸����ѡ��̬���������� */
+#app .md-tabs {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-radius: 999px !important;
+    border-color: transparent !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.3) !important;
+    backdrop-filter: blur(10px) saturate(1.3) !important;
+    box-shadow: none !important;
+    padding: 3px !important;
+}
+
+#app .md-tabs .md-tab {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-radius: 999px !important;
+}
+
+#app .md-tabs .md-tab.active {
+    background: rgba(255, 255, 255, 0.80) !important;
+    border-radius: 999px !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.3) !important;
+    backdrop-filter: blur(10px) saturate(1.3) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+}
+
+#app .md-loader-chip,
+#app .md-vtab {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-color: transparent !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.3) !important;
+    backdrop-filter: blur(10px) saturate(1.3) !important;
+}
+
+#app .md-loader-chip.active,
+#app .md-vtab.active {
+    background: rgba(255, 255, 255, 0.80) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.3) !important;
+    backdrop-filter: blur(20px) saturate(1.3) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16) !important;
+}
+
+/* �汾�ļ��У�70% ͸�� + 20px �����黯 */
+html[data-liquid-glass] #app .mdv-group,
+html[data-liquid-glass] #app .md-version-row {
+    background: rgba(var(--liquid-rgb), 0.30) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.35) brightness(1.02) !important;
+    backdrop-filter: blur(20px) saturate(1.35) brightness(1.02) !important;
+}
+
+html[data-liquid-glass] #app .mdv-group:hover {
+    background: rgba(var(--liquid-rgb), 0.38) !important;
+}
+
+/* ǰ��ģ������35% ͸�� + 15px �����黯 */
+html[data-liquid-glass] #app .md-deps-section,
+html[data-liquid-glass] #app .md-deps-bar {
+    background: rgba(var(--liquid-rgb), 0.65) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(15px) saturate(1.35) brightness(1.02) !important;
+    backdrop-filter: blur(15px) saturate(1.35) brightness(1.02) !important;
+}
+
+/* Һ̬������ͳһȥ��ԭ���ı߿�ֻ�������������Ĳ�����ͶӰ�� */
+html[data-liquid-glass] #app .card,
+html[data-liquid-glass] #app .stat-card,
+html[data-liquid-glass] #app .home-hero,
+html[data-liquid-glass] #app .modal-content,
+html[data-liquid-glass] #app .toast,
+html[data-liquid-glass] #app .title-bar,
+html[data-liquid-glass] #app .sidebar,
+html[data-liquid-glass] #app .sidebar-toggle-fab,
+html[data-liquid-glass] #app .floating-window-controls,
+html[data-liquid-glass] #app .mod-item,
+html[data-liquid-glass] #app .modmgr-item,
+html[data-liquid-glass] #app .mod-featured-card,
+html[data-liquid-glass] #app .mdv-group,
+html[data-liquid-glass] #app .md-sidebar-section,
+html[data-liquid-glass] #app .md-sidebar-tag,
+html[data-liquid-glass] #app .md-tabs,
+html[data-liquid-glass] #app .md-tab,
+html[data-liquid-glass] #app .md-loader-chip,
+html[data-liquid-glass] #app .md-vtab,
+html[data-liquid-glass] #app .md-deps-section,
+html[data-liquid-glass] #app .tab-btn,
+html[data-liquid-glass] #app .ver-card-style-toggle,
+html[data-liquid-glass] #app .folder-dropdown-toggle,
+html[data-liquid-glass] #app .btn,
+html[data-liquid-glass] #app .v-btn,
+html[data-liquid-glass] #app .theme-option,
+html[data-liquid-glass] #app .wallpaper-option,
+html[data-liquid-glass] #app .dropdown-menu,
+html[data-liquid-glass] #app .settings-card,
+html[data-liquid-glass] #app .version-item,
+html[data-liquid-glass] #app .version-grid-item {
+    border: 0 !important;
+}
+
+/* ����/�������ݱ���ѹ�� SDF ����֮�ϣ�����ֻʣ��ֽ���� */
+html[data-liquid-glass] #app .modal-content > *:not(.liquid-edge-canvas),
+html[data-liquid-glass] #app .toast > *:not(.liquid-edge-canvas),
+html[data-liquid-glass] #app .floating-window-controls > *:not(.liquid-edge-canvas) {
+    position: relative;
+    z-index: 3;
+}
+
+/* �������ܱ��ҵ� body �£����� #app �ڣ������ֶ����� */
+html[data-liquid-glass] .modal-content > *:not(.liquid-edge-canvas),
+html[data-liquid-glass] .toast > *:not(.liquid-edge-canvas),
+html[data-liquid-glass] .floating-window-controls > *:not(.liquid-edge-canvas) {
+    position: relative;
+    z-index: 3;
+}
+
+/* �������ų��������������� 10px �ᱻ����������� */
+html[data-liquid-glass] .modal-content > .liquid-edge-canvas,
+html[data-liquid-glass] .modal-content > canvas.liquid-edge-canvas {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* 资源/版本详情右侧板块：文字改白色，深灰改浅灰（透明玻璃上才看得清） */
+html[data-liquid-glass] .md-sidebar-section,
+html[data-liquid-glass] .md-sidebar-section * {
+    color: #ffffff !important;
+}
+
+html[data-liquid-glass] .md-sidebar-tag,
+html[data-liquid-glass] .md-sidebar-value,
+html[data-liquid-glass] .md-sidebar-section .form-hint {
+    color: rgba(255, 255, 255, 0.75) !important;
+}
+
+html[data-liquid-glass] .md-sidebar-section-title {
+    color: #ffffff !important;
+}
+
+/* 资源详情“描述”正文：深灰改浅灰，标题用纯白 */
+html[data-liquid-glass] .md-body-content,
+html[data-liquid-glass] .md-body-content * {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+html[data-liquid-glass] .md-body-content h1,
+html[data-liquid-glass] .md-body-content h2,
+html[data-liquid-glass] .md-body-content h3,
+html[data-liquid-glass] .md-body-content h4,
+html[data-liquid-glass] .md-body-content strong,
+html[data-liquid-glass] .md-body-content b {
+    color: #ffffff !important;
+}
+
+html[data-liquid-glass] .md-body-content a {
+    color: #bcd4ff !important;
+}
+
+/* ========== 文字配色：浅色 / 深色 两套（data-glass-ink） ========== */
+html[data-liquid-glass] {
+    --ink-strong: #ffffff;
+    --ink-soft: rgba(255, 255, 255, 0.72);
+}
+
+html[data-liquid-glass][data-glass-ink="dark"] {
+    --ink-strong: var(--text-primary);
+    --ink-soft: #4a4a4a;
+}
+
+/* 页面标题（启动设置、版本管理这类） */
+html[data-liquid-glass] .page-header h2,
+html[data-liquid-glass] .page-header h3 {
+    color: var(--ink-strong) !important;
+}
+
+/* 设置页直接写在板块上的文字（板块内 UI 控件不动） */
+html[data-liquid-glass] .settings-container .form-group > label,
+html[data-liquid-glass] .settings-container .checkbox-label > span,
+html[data-liquid-glass] .settings-container .section-title,
+html[data-liquid-glass] .settings-container h2,
+html[data-liquid-glass] .settings-container h3 {
+    color: var(--ink-strong) !important;
+}
+
+html[data-liquid-glass] .settings-container .form-hint,
+html[data-liquid-glass] .settings-container .field-hint {
+    color: var(--ink-soft) !important;
+}
+
+/* 资源详情：正文与右侧信息板块 */
+html[data-liquid-glass] .md-body-content,
+html[data-liquid-glass] .md-body-content * {
+    color: var(--ink-soft) !important;
+}
+
+html[data-liquid-glass] .md-body-content h1,
+html[data-liquid-glass] .md-body-content h2,
+html[data-liquid-glass] .md-body-content h3,
+html[data-liquid-glass] .md-body-content h4,
+html[data-liquid-glass] .md-body-content strong,
+html[data-liquid-glass] .md-body-content b {
+    color: var(--ink-strong) !important;
+}
+
+html[data-liquid-glass] .md-sidebar-section,
+html[data-liquid-glass] .md-sidebar-section * {
+    color: var(--ink-strong) !important;
+}
+
+html[data-liquid-glass] .md-sidebar-tag,
+html[data-liquid-glass] .md-sidebar-value {
+    color: var(--ink-soft) !important;
+}
+
+/* 导航文字与设置页控件标签跟随字体配色（浅色=白/浅灰，深色=原本的黑/深灰） */
+html[data-liquid-glass] #app .sidebar .nav-btn,
+html[data-liquid-glass] #app .sidebar .nav-btn .nav-label,
+html[data-liquid-glass] #app .sidebar .nav-btn .nav-text,
+html[data-liquid-glass] #app .sidebar .nav-sub-btn,
+html[data-liquid-glass] #app .sidebar .nav-sub-btn span,
+html[data-liquid-glass] body.minimal-nav #app .nav-btn,
+html[data-liquid-glass] body.minimal-nav #app .nav-btn .nav-label,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn,
+html[data-liquid-glass] body.minimal-nav #app .nav-sub-btn span {
+    color: var(--ink-strong) !important;
+}
+
+html[data-liquid-glass] .checkbox-label,
+html[data-liquid-glass] .checkbox-label span,
+html[data-liquid-glass] .checkbox-text,
+html[data-liquid-glass] .vset-radio,
+html[data-liquid-glass] .vset-radio span,
+html[data-liquid-glass] .radio-label,
+html[data-liquid-glass] .radio-label span,
+html[data-liquid-glass] .form-group > label,
+html[data-liquid-glass] .settings-container .form-group > label {
+    color: var(--ink-strong) !important;
+}
+
+html[data-liquid-glass] .form-hint,
+html[data-liquid-glass] .field-hint,
+html[data-liquid-glass] .settings-container .form-hint {
+    color: var(--ink-soft) !important;
+}
+
+/* 资源详情页顶部：模组名 / 简介 / 统计信息 / 前置条 —— 跟随字体配色 */
+html[data-liquid-glass] #page-mod-detail h2,
+html[data-liquid-glass] #page-mod-detail .md-deps-section,
+html[data-liquid-glass] #page-mod-detail .md-deps-section strong {
+    color: var(--ink-strong) !important;
+}
+
+html[data-liquid-glass] .md-desc,
+html[data-liquid-glass] .md-stat,
+html[data-liquid-glass] .md-deps-section .md-deps-hint,
+html[data-liquid-glass] .md-deps-section small {
+    color: var(--ink-soft) !important;
+}
+
+/* 深色字体档下，简约导航被选中的项固定白色（选中胶囊本身是深色玻璃） */
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav #app .nav-btn.active,
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav #app .nav-btn.active .nav-label,
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav #app .nav-btn.active span,
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav #app .nav-sub-btn.active,
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav #app .nav-sub-btn.active span {
+    color: #ffffff !important;
+}
+
+/* 深色字体档：简约导航选中项固定白色（侧栏不一定在 #app 内，这里不加 #app） */
+html[data-liquid-glass][data-glass-ink="dark"] .sidebar .nav-btn.active,
+html[data-liquid-glass][data-glass-ink="dark"] .sidebar .nav-btn.active .nav-label,
+html[data-liquid-glass][data-glass-ink="dark"] .sidebar .nav-btn.active span,
+html[data-liquid-glass][data-glass-ink="dark"] .sidebar .nav-sub-btn.active,
+html[data-liquid-glass][data-glass-ink="dark"] .sidebar .nav-sub-btn.active span,
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav .nav-btn.active,
+html[data-liquid-glass][data-glass-ink="dark"] body.minimal-nav .nav-sub-btn.active {
+    color: #ffffff !important;
+}
+
+/* ��������ġ�ʵ�项��� */
+.opt-exp {
+    color: #ff5a5a !important;
+    font-weight: 600;
+}
+
+.checkbox-label .opt-exp,
+.checkbox-label span.opt-exp {
+    color: #ff5a5a !important;
+    font-weight: 600;
+}
+
+/* 字体颜色选项的选中态：直接跟 <html data-glass-ink> 走，不依赖组件状态 */
+html[data-glass-ink="light"] .theme-option[data-font-ink="light"],
+html[data-glass-ink="dark"] .theme-option[data-font-ink="dark"] {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(240, 243, 249, 0.66) 100%
+    ) !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
+}
+
+html[data-glass-ink="light"] .theme-option[data-font-ink="light"] .theme-name,
+html[data-glass-ink="dark"] .theme-option[data-font-ink="dark"] .theme-name {
+    color: #14171d !important;
+    text-shadow: none !important;
+}
+
+/* 「实验」标记在深色档下也保持红色 */
+html[data-liquid-glass] .checkbox-label span.opt-exp,
+html[data-glass-ink="dark"] .checkbox-label span.opt-exp,
+html[data-glass-ink="light"] .checkbox-label span.opt-exp {
+    color: #ff5a5a !important;
+    font-weight: 600 !important;
 }
