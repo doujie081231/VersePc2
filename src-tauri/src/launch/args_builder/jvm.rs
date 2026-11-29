@@ -94,45 +94,38 @@ pub(crate) fn utf8_char_len(b: u8) -> usize {
     }
 }
 
-/// 推送 GC 参数（按内存大小与 mod 数量选择）
-pub(crate) fn push_gc_args(jvm_args: &mut Vec<String>, max_mem_mb: u64, mod_count: u64) {
-    if max_mem_mb <= 1024 {
-        jvm_args.push("-XX:+UseSerialGC".to_string());
-    } else {
-        let cpu_count = num_cpus();
-        let parallel_gc_threads = if cpu_count <= 4 {
-            2
-        } else {
-            std::cmp::max(2, (cpu_count * 5) / 8)
-        };
-        let conc_gc_threads = std::cmp::max(1, parallel_gc_threads / 2);
-        jvm_args.push("-XX:+UnlockExperimentalVMOptions".to_string());
-        jvm_args.push("-XX:+UseG1GC".to_string());
-        jvm_args.push("-XX:MaxGCPauseMillis=100".to_string());
-        jvm_args.push("-XX:+AlwaysPreTouch".to_string());
-        jvm_args.push("-XX:G1NewSizePercent=40".to_string());
-        jvm_args.push("-XX:G1ReservePercent=20".to_string());
-        jvm_args.push("-XX:SurvivorRatio=32".to_string());
-        jvm_args.push(format!("-XX:ParallelGCThreads={}", parallel_gc_threads));
-        jvm_args.push(format!("-XX:ConcGCThreads={}", conc_gc_threads));
-        jvm_args.push("-XX:+PerfDisableSharedMem".to_string());
-        if max_mem_mb >= 4096 {
-            let region_size = if max_mem_mb >= 8192 { "32m" } else { "16m" };
-            jvm_args.push(format!("-XX:G1HeapRegionSize={}", region_size));
-        }
-        if mod_count > 50 {
-            jvm_args.push("-XX:G1MixedGCCountTarget=16".to_string());
-            jvm_args.push("-XX:G1HeapWastePercent=5".to_string());
-        }
-    }
-    jvm_args.push("-XX:+DisableExplicitGC".to_string());
+/// 玩家自定义 JVM 参数里是否包含 GC 相关参数。
+/// 包含时不再追加启动器自动 GC 参数，避免同一参数出现两次（后出现的才会生效）。
+pub(crate) fn user_has_gc_args(args: &str) -> bool {
+    args.split_whitespace().any(|a| {
+        a.starts_with("-XX:+Use")
+            || a.starts_with("-XX:-Use")
+            || a.starts_with("-XX:Use")
+            || a.starts_with("-XX:G1")
+            || a.starts_with("-XX:MaxGCPauseMillis")
+            || a.starts_with("-XX:MinHeapFreeRatio")
+            || a.starts_with("-XX:MaxHeapFreeRatio")
+            || a.starts_with("-XX:Z")
+            || a.starts_with("-XX:+Z")
+    })
 }
 
-/// 获取 CPU 核数
-pub(crate) fn num_cpus() -> u32 {
-    std::thread::available_parallelism()
-        .map(|n| n.get() as u32)
-        .unwrap_or(4)
+/// 推送 GC 参数（按内存大小与 mod 数量选择）
+pub(crate) fn push_gc_args(jvm_args: &mut Vec<String>, max_mem_mb: u64, _mod_count: u64) {
+    // 对齐 PCL 的「优化 G1GC」参数（ModLaunch.vb SetupType=4）：
+    // 不再使用 40% 新生代 / 100ms 目标停顿 / AlwaysPreTouch 等更激进的组合。
+    // 线程数交给 JVM 自适应，不强行指定。
+    jvm_args.push("-XX:+UnlockExperimentalVMOptions".to_string());
+    jvm_args.push("-XX:+UseG1GC".to_string());
+    jvm_args.push("-XX:G1NewSizePercent=20".to_string());
+    jvm_args.push("-XX:G1ReservePercent=20".to_string());
+    jvm_args.push("-XX:G1HeapRegionSize=32M".to_string());
+    jvm_args.push("-XX:MaxGCPauseMillis=50".to_string());
+    jvm_args.push("-XX:+PerfDisableSharedMem".to_string());
+    if max_mem_mb >= 2048 {
+        jvm_args.push("-XX:MinHeapFreeRatio=25".to_string());
+        jvm_args.push("-XX:MaxHeapFreeRatio=40".to_string());
+    }
 }
 
 /// 获取物理内存总量（MB）
@@ -680,5 +673,27 @@ mod tests {
         let mut args = vec!["-Xmx2G".to_string()];
         fix_library_path(&mut args, Path::new("D:/natives"));
         assert!(args.contains(&"-Djava.library.path=D:/natives".to_string()));
+    }
+
+    #[test]
+    fn detects_user_gc_args() {
+        assert!(user_has_gc_args("-Xmx4G -XX:+UseG1GC -XX:G1NewSizePercent=20"));
+        assert!(user_has_gc_args("-XX:+UseZGC"));
+        assert!(!user_has_gc_args("-Xmx4G -Dfoo=bar"));
+    }
+
+    #[test]
+    fn auto_gc_args_match_pcl_optimized_g1() {
+        let mut args = Vec::new();
+        push_gc_args(&mut args, 4864, 80);
+        assert!(args.contains(&"-XX:G1NewSizePercent=20".to_string()));
+        assert!(args.contains(&"-XX:G1HeapRegionSize=32M".to_string()));
+        assert!(args.contains(&"-XX:MaxGCPauseMillis=50".to_string()));
+        assert!(!args.contains(&"-XX:+AlwaysPreTouch".to_string()));
+        // 同一参数不能出现两次
+        assert_eq!(
+            args.iter().filter(|a| a.contains("G1NewSizePercent")).count(),
+            1
+        );
     }
 }

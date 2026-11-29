@@ -127,6 +127,18 @@ fn launcher_data_dir() -> Option<PathBuf> {
     Some(PathBuf::from(roaming).join("horizon-launcher"))
 }
 
+/// 把 Horizon 每一步的输出追加到 logs/horizon.log，便于用户反馈时直接附带。
+fn write_horizon_log(step: &str, kind: &str, line: &str) {
+    use std::io::Write;
+    let dir = crate::storage::resolve_data_dir().join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("horizon.log");
+    let ts = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(f, "[{}] [{}][{}] {}", ts, step, kind, line);
+    }
+}
+
 /// 同步跑一条 CLI 命令并拿 stdout（短命令：versions / settings / account list）
 fn run_capture(exe: &Path, args: &[&str]) -> Result<String, String> {
     let out = std::process::Command::new(exe)
@@ -445,20 +457,24 @@ pub async fn horizon_step(app: AppHandle, step: String) -> Result<i32, String> {
     let stderr = child.stderr.take();
 
     let app_out = app.clone();
+    let step_out = step.clone();
     tauri::async_runtime::spawn(async move {
         use tokio::io::{AsyncBufReadExt, BufReader};
         let Some(stream) = stdout else { return };
         let mut lines = BufReader::new(stream).lines();
         while let Ok(Some(line)) = lines.next_line().await {
+            write_horizon_log(&step_out, "out", &line);
             let _ = app_out.emit("horizon-log", serde_json::json!({ "line": line, "kind": "out" }));
         }
     });
     let app_err = app.clone();
+    let step_err = step.clone();
     tauri::async_runtime::spawn(async move {
         use tokio::io::{AsyncBufReadExt, BufReader};
         let Some(stream) = stderr else { return };
         let mut lines = BufReader::new(stream).lines();
         while let Ok(Some(line)) = lines.next_line().await {
+            write_horizon_log(&step_err, "err", &line);
             let _ = app_err.emit("horizon-log", serde_json::json!({ "line": line, "kind": "err" }));
         }
     });

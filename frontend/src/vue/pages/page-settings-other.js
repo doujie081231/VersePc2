@@ -36,13 +36,19 @@ function openReleasePage() {
   }
 }
 
+/// 退出启动器。PCL 的退出按钮是直接结束进程，不走页面内动画状态，
+/// 这里同样直接调用后端窗口关闭命令，避免依赖 window-theme 的全局监听是否初始化。
+function exitLauncher() {
+  bridge.quitApp();
+}
+
 const PageSettingsOther = {
   components: { VButton, VInput },
   setup() {
     // 进页面即拉一次浏览器下载接管状态
     initBrowserBridgeCard();
     return { installBrowserBridge, uninstallBrowserBridge, refreshBrowserBridgeStatus, browserBridgeState, openExtensionStore,
-      openSponsorDino, toggleShowMoreSponsors, copyFeedbackEmail, browseFolder, doMemoryOptimize, openFolder, cleanupScan, cleanupRun, handleCheckUpdate, handleSkipVersion, handleDownloadUpdate, handleInstallUpdate, showUpdateAnnouncement, createDesktopShortcut, saveOtherSettings, resetOtherSettings, openExternalUrl, openUrl, openReleasePage,
+      openSponsorDino, toggleShowMoreSponsors, copyFeedbackEmail, browseFolder, doMemoryOptimize, openFolder, cleanupScan, cleanupRun, handleCheckUpdate, handleSkipVersion, handleDownloadUpdate, handleInstallUpdate, showUpdateAnnouncement, createDesktopShortcut, saveOtherSettings, resetOtherSettings, openExternalUrl, openUrl, openReleasePage, exitLauncher,
       // 原先通过内联 oninput 调用，靠 window 全局名解析但并未挂载，改为模板事件后需暴露
       filterSponsors, updateSpeedLimitLabel };
   },
@@ -268,7 +274,7 @@ const PageSettingsOther = {
             <div class="card">
               <h3>退出</h3>
               <div class="form-group">
-                <VButton variant="danger" size="lg" class="btn-block" id="exit-launcher-btn">
+                <VButton variant="danger" size="lg" class="btn-block" id="exit-launcher-btn" @click="exitLauncher()">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                   退出启动器
                 </VButton>

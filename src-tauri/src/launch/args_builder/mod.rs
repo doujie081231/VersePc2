@@ -241,17 +241,29 @@ pub fn build_launch_arguments(
     jvm_args.push("-Dlog4j2.formatMsgNoLookups=true".to_string());
     // 不强制 IPv4 栈：保持 JVM 默认双栈，避免仅含 AAAA（IPv6）记录的域名无法连接
 
-    // GC 选择
+    // 用户自定义 JVM 参数（版本独立 > 全局）
+    // 先读取，供下面的 GC / 元空间参数去重使用（PCL 同样会先判断玩家是否自定义了 GC）。
+    let ver_settings = storage::load_version_settings(&actual_version_id, is_external);
+    let ver_jvm_args = utils::get_str(&ver_settings, "jvmArgs");
+    let effective_java_args = if !ver_jvm_args.trim().is_empty() {
+        ver_jvm_args
+    } else {
+        utils::get_str(settings, "javaArgs")
+    };
+
+    // GC 选择：玩家显式写了 GC 参数时不再追加，避免同一参数出现两次（后写的才会生效）
     let has_user_gc = jvm_args.iter().any(|a| {
         a.starts_with("-XX:+Use") || a.starts_with("-XX:-Use") || a.starts_with("-XX:Use")
-    });
+    }) || user_has_gc_args(&effective_java_args);
     if !has_user_gc {
         push_gc_args(&mut jvm_args, max_mem_mb, mod_count);
     }
     // 大内存下额外启用字符串去重与元空间限制
     let has_user_mem_opt = jvm_args.iter().any(|a| {
         a.contains("StringDeduplication") || a.contains("CompressedClassSpaceSize") || a.contains("MetaspaceSize")
-    });
+    }) || effective_java_args.contains("StringDeduplication")
+        || effective_java_args.contains("CompressedClassSpaceSize")
+        || effective_java_args.contains("MetaspaceSize");
     if !has_user_mem_opt && max_mem_mb >= 2048 {
         let using_g1 = jvm_args.iter().any(|a| a.contains("UseG1GC"));
         if using_g1 {
@@ -269,14 +281,6 @@ pub fn build_launch_arguments(
         jvm_args.push(format!("-XX:MaxMetaspaceSize={}m", meta_mb));
     }
 
-    // 用户自定义 JVM 参数（版本独立 > 全局）
-    let ver_settings = storage::load_version_settings(&actual_version_id, is_external);
-    let ver_jvm_args = utils::get_str(&ver_settings, "jvmArgs");
-    let effective_java_args = if !ver_jvm_args.trim().is_empty() {
-        ver_jvm_args
-    } else {
-        utils::get_str(settings, "javaArgs")
-    };
     if !effective_java_args.trim().is_empty() {
         push_user_jvm_args(&mut jvm_args, &effective_java_args);
     }
