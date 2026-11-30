@@ -198,8 +198,15 @@ describe('后端事件', () => {
     expect(text).toContain('! oops');
   });
 
-  it('日志中的设备码会展开面板并打开浏览器', async () => {
+  it('上游无构建或仓库不可用时追加中文说明', async () => {
     await boot({ runtime: true, account: '', installed: [], prepared: false });
+    await fire('horizon-log', { line: 'error: No release has a build for this platform yet.', kind: 'err' });
+    await fire('horizon-log', { line: 'error: No Horizon release is tagged v0.2.97.', kind: 'err' });
+    const text = $('rust-log').textContent;
+    expect(text).toContain('上游仓库当前不可用');
+  });
+
+  it('日志中的设备码会展开面板并打开浏览器', async () => {    await boot({ runtime: true, account: '', installed: [], prepared: false });
     await fire('horizon-log', {
       line: 'To sign in, open https://www.microsoft.com/link in a browser and enter the code ABCD-1234',
       kind: 'info',

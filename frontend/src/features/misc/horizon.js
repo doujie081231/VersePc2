@@ -218,8 +218,9 @@ export function initHorizon() {
     const { line, kind } = payload || {};
     if (!line) return;
     appendLog(line, kind);
-    if (line.includes('No release have a build for this platform yet')) {
-      appendLog('Horizon 官方当前没有适合本机系统的构建，请等待上游发布；此问题不在启动器侧，无法通过重新安装解决。', 'err');
+    // 上游仓库 404 / 无对应平台构建：给用户明确原因，避免反复重装
+    if (/No release (has|have) a build for this platform yet|No Horizon release is tagged|has no build for this platform/i.test(line)) {
+      appendLog('Horizon 上游仓库当前不可用（GitHub 返回 404），无法获取版本列表或安装包。请等待上游恢复，这不是本启动器的问题。', 'err');
     }
     captureSignin(line);
   });
