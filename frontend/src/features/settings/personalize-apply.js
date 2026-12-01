@@ -4,7 +4,6 @@ import { applyNavigationMode as applyNavigationMode } from './window-theme.js';
 import { showToast as showToast } from '../misc/ui-components.js';
 import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, setPanoramaTheme as setPanoramaTheme, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
 import { personalizeState as personalizeState } from './personalize-state.js';
-import { applyFontInk as applyFontInk } from './font-ink.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
 import { syncGlassWallpaperMirror } from './glass-wallpaper-mirror.js';
 import { initGlassSpecular } from './glass-specular.js';

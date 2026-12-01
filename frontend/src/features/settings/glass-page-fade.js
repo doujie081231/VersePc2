@@ -151,7 +151,8 @@ function update() {
     const hiddenBottom = Math.min(1, Math.max(0, (rect.bottom - (pageBottom - FADE_BOTTOM)) / h));
     depth = Math.max(depth, hiddenBottom * hiddenBottom);
     depth = Math.min(1, Math.max(0, depth));
-    const blur = depth * MAX_BLUR;
+    // 卡片虚化当前关闭（仅保留深度计算，后续恢复时再接 filter）
+    const _blur = depth * MAX_BLUR;
     const value = '';
     if (item.style.filter !== value) item.style.filter = value;
   });
