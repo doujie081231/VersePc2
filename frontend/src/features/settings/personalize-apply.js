@@ -1,10 +1,14 @@
 import { bridge as bridge } from '../../core/tauri-bridge.js';
-import { LiquidGlass as LiquidGlass } from './liquid-glass.js';
+import { initGlassEdgeOverlays } from './glass-edge-overlay.js';
 import { applyNavigationMode as applyNavigationMode } from './window-theme.js';
 import { showToast as showToast } from '../misc/ui-components.js';
 import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, setPanoramaTheme as setPanoramaTheme, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
 import { personalizeState as personalizeState } from './personalize-state.js';
+import { applyFontInk as applyFontInk } from './font-ink.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
+import { syncGlassWallpaperMirror } from './glass-wallpaper-mirror.js';
+import { initGlassSpecular } from './glass-specular.js';
+import { initGlassPageFade } from './glass-page-fade.js';
 
 function getPersonalizeState() {
   return personalizeState;
@@ -201,27 +205,56 @@ function applyPanoramaFollowValue(enabled) {
   if (st) st.panoramaFollow = !!enabled;
 }
 
-function applyGlassEffectValue(enabled) {
-  if (enabled) {
-    document.documentElement.removeAttribute('data-no-glass');
-  } else {
-    document.documentElement.setAttribute('data-no-glass', '');
-  }
-  bridge.store.set('versepc_glass_effect', enabled ? '1' : '0').catch(() => {});
+// 仅液态玻璃一个总开关：关闭时回退到纯色面板（data-no-glass）。
+function syncNoGlassFallback() {
   const st = getPersonalizeState();
-  if (st) st.glassEffect = !!enabled;
+  const noGlass = !(st && st.liquidGlass);
+  document.documentElement.toggleAttribute('data-no-glass', noGlass);
+}
+
+function updateGlassMirror() {
+  const st = getPersonalizeState();
+  syncGlassWallpaperMirror(!!(st && st.liquidGlass));
 }
 
 function applyLiquidGlassEffectValue(enabled) {
-  if (enabled) {
-    document.documentElement.setAttribute('data-liquid-glass', '');
-  } else {
-    document.documentElement.removeAttribute('data-liquid-glass');
-  }
-  syncLiquidGlassSurfaces(enabled);
-  bridge.store.set('versepc_liquid_glass', enabled ? '1' : '0').catch(() => {});
   const st = getPersonalizeState();
   if (st) st.liquidGlass = !!enabled;
+  document.documentElement.toggleAttribute('data-liquid-glass', !!enabled);
+  syncNoGlassFallback();
+  syncLiquidGlassSurfaces(!!enabled);
+  updateGlassMirror();
+  bridge.store.set('versepc_liquid_glass', enabled ? '1' : '0').catch(() => {});
+}
+
+function applyGlassBlurValue(value) {
+  let percent = parseInt(value, 10);
+  if (!Number.isFinite(percent)) percent = 30;
+  percent = Math.max(0, Math.min(100, percent));
+  // 0-100% 映射到 0-100px；视频壁纸是独立图层，直接虚化壁纸层
+  const blur = percent;
+  document.documentElement.style.setProperty('--glass-blur', blur + 'px');
+  document.documentElement.style.setProperty('--liquid-blur', blur + 'px');
+  // 背景放大一点，避免高虚化时画面边缘出现透明/黑边
+  document.documentElement.style.setProperty('--glass-blur-scale', String(1 + percent / 400));
+  // 兼容旧版本：同时保留 px 键；新版本以 _pct 为准
+  bridge.store.set('versepc_glass_blur', blur).catch(() => {});
+  bridge.store.set('versepc_glass_blur_pct', percent).catch(() => {});
+  const st = getPersonalizeState();
+  if (st) st.glassBlur = percent;
+  updateGlassMirror();
+}
+
+function applyLiquidGlassOpacityValue(value) {
+  let percent = parseInt(value, 10);
+  if (!Number.isFinite(percent)) percent = 50;
+  percent = Math.max(0, Math.min(100, percent));
+  // 透明度：0% 完全不透明（alpha=1），100% 完全透明（alpha=0）
+  const alpha = Math.max(0, Math.min(1, 1 - percent / 100));
+  document.documentElement.style.setProperty('--liquid-alpha', String(alpha));
+  bridge.store.set('versepc_liquid_glass_opacity', percent).catch(() => {});
+  const st = getPersonalizeState();
+  if (st) st.liquidGlassOpacity = percent;
 }
 
 function applyMinimalNavValue(enabled) {
@@ -293,20 +326,11 @@ function applyStartFullscreenValue(enabled) {
 }
 
 function syncLiquidGlassSurfaces(enabled) {
-  const engine = LiquidGlass;
-  if (!engine || !engine.supported) return;
-  const targets = [
-    [document.getElementById('sidebar-toggle-btn'), { depth: 0.5, strength: 0.3, blur: 1.2 }]
-  ];
-  // SDF 折射只适合胶囊造型；经典侧栏是整块面板，不挂折射层
-  if (document.body.classList.contains('minimal-nav')) {
-    targets.unshift([document.querySelector('.sidebar'), { depth: 0.5, strength: 0.34, blur: 1.5 }]);
-  }
-  targets.forEach(([element, options]) => {
-    if (!element) return;
-    if (enabled) engine.apply(element, options);
-    else engine.remove(element);
-  });
+  // SDF canvas 外扩 10px、位移图用 inset=10 对齐元素边框，边缘不再采样到透明像素。
+  initGlassEdgeOverlays(!!enabled);
+  if (enabled) initGlassSpecular();
+  // 正文顶/底边缘的渐隐 + 加速虚化与液态玻璃开关无关，始终生效
+  initGlassPageFade(true);
 }
 
 function applyThemeColors(themeName) {
@@ -340,12 +364,8 @@ function aiToggleApiKeyVisibility() {
   }
 }
 
-function toggleGlassEffect(enabled) {
-  applyGlassEffectValue(enabled);
-}
-
 function toggleLiquidGlassEffect(enabled) {
   applyLiquidGlassEffectValue(enabled);
 }
 
-export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassEffectValue, applyLiquidGlassEffectValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleGlassEffect, toggleLiquidGlassEffect };
+export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleLiquidGlassEffect };

@@ -9,7 +9,8 @@ import { decodeFileBuffer } from '../../core/utils.js';
 import { applyThemeByName } from '../../features/launch/launch-settings.js';
 import { showToast, showConfirmDialog } from '../../features/misc/ui-components.js';
 import { applyCustomThemeColor, setCustomThemeMode } from '../../features/settings/custom-theme.js';
-import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassEffectValue, applyLiquidGlassEffectValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
+import { applyFontInk, STORE_KEY as FONT_INK_KEY } from '../../features/settings/font-ink.js';
+import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassBlurValue, applyLiquidGlassEffectValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
 import { showGlobalDownloadProgress, hideGlobalDownloadProgress } from '../../features/settings/wallpaper-engine.js';
 
 import { personalizeState } from '../../features/settings/personalize-state.js';
@@ -26,6 +27,18 @@ const PageSettingsPersonalize = (function () {
     computed: {
       state() { return personalizeState; }
     },
+    mounted() {
+      this._onInk = (e) => {
+        const st = this.state;
+        if (st && e && e.detail) st.fontInk = e.detail;
+      };
+      document.addEventListener('versepc-font-ink', this._onInk);
+      const now = document.documentElement.getAttribute('data-glass-ink');
+      if (now && this.state) this.state.fontInk = now;
+    },
+    beforeUnmount() {
+      if (this._onInk) document.removeEventListener('versepc-font-ink', this._onInk);
+    },
     methods: {
       pickTheme(theme) {
         if (typeof applyThemeByName === 'function') applyThemeByName(theme);
@@ -35,6 +48,13 @@ const PageSettingsPersonalize = (function () {
       },
       pickPreset(color) {
         if (typeof applyCustomThemeColor === 'function') applyCustomThemeColor(color);
+      },
+      pickFontInk(mode) {
+        const st = this.state;
+        if (st) st.fontInk = mode;
+        applyFontInk(mode);
+        bridge?.store?.set(FONT_INK_KEY, mode).catch(() => {});
+        bridge?.store?.set('versepc_font_ink_choice', mode).catch(() => {});
       },
       async onLightModeChange(checked) {
         const st = this.state;
@@ -80,6 +100,27 @@ const PageSettingsPersonalize = (function () {
                     <div class="theme-dot" style="background: #2a2f3a;"></div>
                   </div>
                   <span class="theme-name">自定义</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>字体颜色</label>
+              <div class="theme-picker-grid">
+                <div class="theme-option" :class="{active: state.fontInk === 'light'}" data-font-ink="light" @click="pickFontInk('light')">
+                  <div class="theme-swatch">
+                    <div class="theme-dot" style="background: #ffffff;"></div>
+                    <div class="theme-dot" style="background: #e8ebf2;"></div>
+                    <div class="theme-dot" style="background: #b9bec8;"></div>
+                  </div>
+                  <span class="theme-name">浅色</span>
+                </div>
+                <div class="theme-option" :class="{active: state.fontInk === 'dark'}" data-font-ink="dark" @click="pickFontInk('dark')">
+                  <div class="theme-swatch">
+                    <div class="theme-dot" style="background: #1a1a1a;"></div>
+                    <div class="theme-dot" style="background: #333333;"></div>
+                    <div class="theme-dot" style="background: #5a5a5a;"></div>
+                  </div>
+                  <span class="theme-name">深色</span>
                 </div>
               </div>
             </div>
@@ -447,11 +488,14 @@ const PageSettingsPersonalize = (function () {
       state() { return personalizeState; }
     },
     methods: {
-      onGlassChange(enabled) {
-        if (typeof applyGlassEffectValue === 'function') applyGlassEffectValue(enabled);
+      onGlassBlurInput(value) {
+        if (typeof applyGlassBlurValue === 'function') applyGlassBlurValue(value);
       },
       onLiquidChange(enabled) {
         if (typeof applyLiquidGlassEffectValue === 'function') applyLiquidGlassEffectValue(enabled);
+      },
+      onLiquidGlassOpacityInput(value) {
+        if (typeof applyLiquidGlassOpacityValue === 'function') applyLiquidGlassOpacityValue(value);
       },
       onMinimalNavChange(enabled) {
         if (typeof applyMinimalNavValue === 'function') applyMinimalNavValue(enabled);
@@ -474,17 +518,22 @@ const PageSettingsPersonalize = (function () {
             <h3>视觉效果</h3>
             <div class="form-group">
               <label class="checkbox-label">
-                <input type="checkbox" id="setting-glass-effect" :checked="state.glassEffect" @change="onGlassChange($event.target.checked)">
-                <span>毛玻璃效果</span>
-              </label>
-              <span class="form-hint">开启后界面元素将呈现半透明毛玻璃质感，关闭可提升性能</span>
-            </div>
-            <div class="form-group">
-              <label class="checkbox-label">
                 <input type="checkbox" id="setting-liquid-glass" :checked="state.liquidGlass" @change="onLiquidChange($event.target.checked)">
-                <span>液态玻璃效果</span>
+                <span>液态玻璃效果（<span class="opt-exp">实验</span>）</span>
               </label>
-              <span class="form-hint">更通透鲜艳的水晶质感，仅作用于标题栏、侧边栏、卡片、弹窗等重要区域</span>
+              <span class="form-hint">更通透鲜艳的水晶质感，仅作用于标题栏、侧边栏、卡片、弹窗等重要区域；开启后可调节背景虚化与玻璃透明度</span>
+            </div>
+            <div class="form-group glass-sub-options" v-show="state.liquidGlass">
+              <label>背景虚化 <span id="glass-blur-value">{{ state.glassBlur }}%</span></label>
+              <input type="range" id="setting-glass-blur" class="wallpaper-slider" min="0" max="100" step="1"
+                     :value="state.glassBlur" @input="onGlassBlurInput($event.target.value)">
+              <span class="form-hint">0% 不虚化，100% 最大虚化，默认 30%</span>
+            </div>
+            <div class="form-group glass-sub-options" v-show="state.liquidGlass">
+              <label>玻璃透明度 <span id="liquid-glass-opacity-value">{{ state.liquidGlassOpacity }}%</span></label>
+              <input type="range" id="setting-liquid-glass-opacity" class="wallpaper-slider" min="0" max="100" step="1"
+                     :value="state.liquidGlassOpacity" @input="onLiquidGlassOpacityInput($event.target.value)">
+              <span class="form-hint">0% 完全不透明，100% 完全透明，默认 50%</span>
             </div>
             <div class="form-group">
               <label class="checkbox-label">

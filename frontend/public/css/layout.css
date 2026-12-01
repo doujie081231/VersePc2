@@ -63,8 +63,8 @@ body.sidebar-open .sidebar-overlay {
     gap: 8px;
     border-radius: 999px;
     background: linear-gradient(180deg, rgba(249, 250, 253, 0.94), rgba(243, 245, 249, 0.92));
-    backdrop-filter: blur(28px) saturate(1.9) brightness(1.03);
-    -webkit-backdrop-filter: blur(28px) saturate(1.9) brightness(1.03);
+    backdrop-filter: blur(calc(var(--glass-blur) * 2)) saturate(1.9) brightness(1.03);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 2)) saturate(1.9) brightness(1.03);
     border: 1px solid rgba(255, 255, 255, 0.55);
     box-shadow:
         0 1px 0 rgba(255, 255, 255, 0.85) inset,
@@ -516,8 +516,8 @@ body.show-nav-labels .nav-submenu-toggle .submenu-arrow {
 /* 首页英雄区 - 大标题、统计卡片、快速启动 */
 .home-hero {
     background: linear-gradient(135deg, var(--bg-card-glass) 0%, var(--bg-card-glass) 100%);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
     border-radius: var(--radius-lg);
     padding: 40px;
     margin-bottom: 24px;
@@ -559,8 +559,8 @@ body.show-nav-labels .nav-submenu-toggle .submenu-arrow {
 
 .stat-card {
     background: var(--bg-card-glass);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
     padding: 16px 24px;
     border-radius: var(--radius);
     text-align: center;

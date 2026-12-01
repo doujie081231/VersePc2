@@ -33,8 +33,9 @@
     margin-bottom: 0;
 }
 
-/* 「简约导航栏」下一级选项：缩进并加左侧引导线，体现层级关系 */
-.form-group.nav-sub-options {
+/* 「简约导航栏」「毛玻璃 / 液态玻璃」下一级选项：缩进并加左侧引导线，体现层级关系 */
+.form-group.nav-sub-options,
+.form-group.glass-sub-options {
     margin-left: 18px;
     padding-left: 14px;
     border-left: 2px solid var(--border);

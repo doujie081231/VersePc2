@@ -147,7 +147,7 @@ describe('apply', () => {
 
     const style = document.getElementById('liquid-glass-style');
     expect(style.textContent).toContain(`[data-liquid-glass-ref="${surface.filterId}"]`);
-    expect(style.textContent).toContain('backdrop-filter:url(#' + surface.filterId + ') blur(1.5px) saturate(1.8) brightness(1.04) !important');
+    expect(style.textContent).toContain('backdrop-filter:blur(var(--glass-blur, 0px)) url(#' + surface.filterId + ') saturate(1.8) brightness(1.04) !important');
     expect(roInstances).toHaveLength(1);
     expect(roInstances[0].observe).toHaveBeenCalledWith(element);
   });

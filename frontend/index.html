@@ -33,7 +33,7 @@
   - install-modal     版本安装模态框
   - mod-detail-modal  模组详情模态框
   ========================================================================== -->
-<html lang="zh-CN" data-theme="light" data-no-glass data-liquid-glass>
+<html lang="zh-CN" data-theme="light" data-no-glass>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -197,6 +197,8 @@
 
   <!-- 应用主容器 -->
   <div id="app" style="position:relative;z-index:2;">
+    <!-- 液态玻璃镜像层：把视频/图片壁纸画到 #app 内，供玻璃面板的 backdrop-filter 采样 -->
+    <canvas id="glass-wallpaper-canvas" aria-hidden="true"></canvas>
     <!-- 侧边栏遮罩：与胶囊同处 #app 层叠上下文，点击空白处收起悬浮胶囊 -->
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
     <!-- 主容器 -->
