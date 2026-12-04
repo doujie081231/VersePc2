@@ -148,7 +148,18 @@ pub(crate) async fn enrich_online_icons(mods: &mut Value) {
         let jp = m.get("_jarPath").and_then(|v| v.as_str()).unwrap_or("");
         if let Some(icon) = icon_by_path.get(jp)
             && let Some(obj) = m.as_object_mut() {
-                obj.insert("icon".to_string(), Value::String(icon.clone()));
+                // PCL 优先显示 jar 内自带的图标；线上图标只在本地没有图标时兜底。
+                // 镜像域名在部分网络下会返回 HTML，直接覆盖会让列表出现裂图。
+                let has_local = obj
+                    .get("icon")
+                    .and_then(|v| v.as_str())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false);
+                if has_local {
+                    obj.insert("iconOnline".to_string(), Value::String(icon.clone()));
+                } else {
+                    obj.insert("icon".to_string(), Value::String(icon.clone()));
+                }
             }
     }
 }

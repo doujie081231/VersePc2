@@ -117,15 +117,36 @@ function renderMdSidebar(detail) {
   if (licEl) licEl.innerHTML = `<div class="md-sidebar-detail-row"><span class="md-sidebar-detail-key">许可证</span><span class="md-sidebar-detail-value">${escapeHtml(detail.license || '未知')}</span></div>`;
 }
 
-function installCurrentDetailVersion() {
+async function installCurrentDetailVersion() {
   if (!modDetailState.allVersions || modDetailState.allVersions.length === 0) {
     showToast('暂无可用版本', 'warning');
     return;
   }
-  const v = modDetailState.allVersions[0];
   const projectId = appState.currentModDetailId;
   const source = appState.currentModDetailSource || 'modrinth';
   const type = modDetailState.type || 'mod';
+  let v = modDetailState.allVersions[0];
+  // 整合包按最新版本安装；模组/资源则按当前游戏实例的版本与加载器挑兼容文件，
+  // 与 PCL 一致，避免当前是 26.2 Fabric 却装成 26.3 Neoforge 的最新文件。
+  if (type !== 'modpack') {
+    try {
+      const info = (await getInstalledVersionInfo()) || {};
+      const game = info.gameVersion || '';
+      const loader = info.loaderType || '';
+      if (game) {
+        const compatible = modDetailState.allVersions.find(x => {
+          if (!(x.gameVersions || []).map(String).includes(game)) return false;
+          if (!loader || type !== 'mod') return true;
+          return (x.loaders || []).some(l => String(l).toLowerCase() === loader.toLowerCase());
+        });
+        if (!compatible) {
+          showToast(`当前版本（${game}${loader ? ' / ' + loader : ''}）没有兼容的文件，请在版本列表中选择`, 'warning');
+          return;
+        }
+        v = compatible;
+      }
+    } catch (e) {}
+  }
   const primaryFile = (v.files && v.files[0]) || {};
   if (type === 'modpack') {
     installModpackVersion(projectId, v.id);

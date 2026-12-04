@@ -225,6 +225,8 @@ function renderDepsList(depArray, resolved, versionInfo, hasVersionFilter, curre
 
     const isInstalled = installedMods.some(m => {
       if (m.id === d.projectId) return true;
+      const mProject = String(m.projectId || m.slug || '').toLowerCase();
+      if (mProject && mProject === d.projectId.toLowerCase()) return true;
       const fn = (m.fileName || m.filename || '').toLowerCase();
       if (!fn) return false;
       const pid = d.projectId.toLowerCase();
@@ -372,6 +374,8 @@ async function downloadAllDeps() {
       const depBaseName = depFileName.replace(/\.jar$/i, '').replace(/[-_](v?\d[\w.\-]*)$/i, '');
       const alreadyInstalled = installedMods.some(m => {
         if (m.id === dep.projectId) return true;
+        const mProject = String(m.projectId || m.slug || '').toLowerCase();
+        if (mProject && mProject === dep.projectId.toLowerCase()) return true;
         const fn = (m.fileName || m.filename || '').toLowerCase();
         if (!fn) return false;
         if (fn.includes(dep.projectId.toLowerCase())) return true;

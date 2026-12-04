@@ -106,6 +106,15 @@ function showConfirmDialog(title, message, confirmText, cancelText) {
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-labelledby', 'confirm-dialog-title');
 
+        // 已有弹窗（如模组更新列表）在上层时，确认框必须盖在它上面，
+        // 否则会被压在下面看起来像列表重复弹出。
+        const maxZ = Array.from(document.querySelectorAll('.modal, .modal-overlay'))
+            .reduce((max, el) => {
+                const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+                return Number.isFinite(z) && z > max ? z : max;
+            }, 0);
+        overlay.style.zIndex = String(maxZ + 10);
+
         overlay.innerHTML = `
             <div class="modal-content" style="width:440px;min-height:auto;">
                 <div class="modal-header">

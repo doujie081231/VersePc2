@@ -342,8 +342,14 @@ async function maybeShowPostInstallDeps(projectId, source, versionId, savePath, 
       installedMods.map(m => (m.fileName || m.filename || '').toLowerCase()).filter(Boolean)
     );
     const installedIds = new Set(installedMods.map(m => m.id).filter(Boolean));
+    const installedProjects = new Set(
+      installedMods
+        .map(m => String(m.projectId || m.slug || '').toLowerCase())
+        .filter(Boolean)
+    );
     const isInstalled = dep => {
       if (installedIds.has(dep.projectId)) return true;
+      if (installedProjects.has(String(dep.projectId || '').toLowerCase())) return true;
       const fn = (dep.compatibleVersion && dep.compatibleVersion.fileName || '').toLowerCase();
       return !!fn && installedFiles.has(fn);
     };

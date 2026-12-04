@@ -452,6 +452,16 @@
     box-sizing: border-box;
     transition: border-color var(--transition), box-shadow var(--transition);
     min-width: 160px;
+    /* WebKitGTK（Linux）默认用系统主题绘制 select，会忽略背景/文字颜色，
+       出现白底白字；关掉原生外观后统一使用上面的深色样式。 */
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 28px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+    background-position: calc(100% - 15px) 15px, calc(100% - 10px) 15px;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
 }
 
 .select-input:focus {

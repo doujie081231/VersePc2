@@ -64,6 +64,7 @@ vi.mock('./mod-detail-images.js', () => ({
 }));
 vi.mock('./mod-detail-deps.js', () => ({ loadModDependencies: loadDepsMock }));
 vi.mock('./mod-detail-installed.js', () => ({ getInstalledVersionInfo: vi.fn() }));
+import { getInstalledVersionInfo } from './mod-detail-installed.js';
 vi.mock('../../core/utils.js', () => ({
   escapeHtml: (value) => String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -194,6 +195,8 @@ beforeEach(() => {
   renderGalleryMock.mockClear();
   loadDepsMock.mockClear();
   lazyLoadMock.mockClear();
+  getInstalledVersionInfo.mockReset();
+  getInstalledVersionInfo.mockResolvedValue({ gameVersion: '', loaderType: '' });
   vi.spyOn(API, 'getModVersions').mockResolvedValue({ versions: [] });
   vi.spyOn(API, 'getModDetail').mockResolvedValue(detail());
 });
@@ -417,49 +420,75 @@ describe('renderMdSidebar', () => {
 });
 
 describe('installCurrentDetailVersion', () => {
-  it('无版本时提示', () => {
+  it('无版本时提示', async () => {
     modDetailState.allVersions = [];
 
-    mod.installCurrentDetailVersion();
+    await mod.installCurrentDetailVersion();
 
     expect(toast).toHaveBeenCalledWith('暂无可用版本', 'warning');
   });
 
-  it('整合包走整合包安装', () => {
+  it('整合包走整合包安装', async () => {
     modDetailState.allVersions = [{ id: 'v1', files: [{ id: 'f1' }] }];
     modDetailState.type = 'modpack';
     appState.currentModDetailId = 'p1';
 
-    mod.installCurrentDetailVersion();
+    await mod.installCurrentDetailVersion();
 
     expect(installModpackMock).toHaveBeenCalledWith('p1', 'v1');
   });
 
-  it('模组走文件安装并带上主文件 id', () => {
+  it('模组走文件安装并带上主文件 id', async () => {
     modDetailState.allVersions = [{ id: 'v1', files: [{ id: 'f1' }] }];
     appState.currentModDetailId = 'p1';
     appState.currentModDetailSource = 'curseforge';
 
-    mod.installCurrentDetailVersion();
+    await mod.installCurrentDetailVersion();
 
     expect(installModFileMock).toHaveBeenCalledWith('p1', 'curseforge', 'v1', 'f1');
   });
 
-  it('模组无文件时使用空文件 id', () => {
+  it('模组无文件时使用空文件 id', async () => {
     modDetailState.allVersions = [{ id: 'v1' }];
     appState.currentModDetailId = 'p1';
 
-    mod.installCurrentDetailVersion();
+    await mod.installCurrentDetailVersion();
 
     expect(installModFileMock).toHaveBeenCalledWith('p1', 'modrinth', 'v1', '');
   });
 
-  it('其他资源类型走快速安装', () => {
+  it('按当前实例版本与加载器选择兼容文件，而不是最新文件', async () => {
+    getInstalledVersionInfo.mockResolvedValue({ gameVersion: '26.2', loaderType: 'fabric' });
+    modDetailState.allVersions = [
+      { id: 'v-new', gameVersions: ['26.3'], loaders: ['neoforge'], files: [{ id: 'f-new' }] },
+      { id: 'v-old', gameVersions: ['26.2'], loaders: ['fabric'], files: [{ id: 'f-old' }] },
+    ];
+    appState.currentModDetailId = 'p1';
+
+    await mod.installCurrentDetailVersion();
+
+    expect(installModFileMock).toHaveBeenCalledWith('p1', 'modrinth', 'v-old', 'f-old');
+  });
+
+  it('没有兼容文件时提示而不是安装其他版本', async () => {
+    getInstalledVersionInfo.mockResolvedValue({ gameVersion: '26.2', loaderType: 'fabric' });
+    modDetailState.allVersions = [
+      { id: 'v-new', gameVersions: ['26.3'], loaders: ['neoforge'], files: [{ id: 'f-new' }] },
+    ];
+    appState.currentModDetailId = 'p1';
+
+    await mod.installCurrentDetailVersion();
+
+    expect(installModFileMock).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('没有兼容的文件'), 'warning');
+  });
+
+  it('其他资源类型走快速安装', async () => {
     modDetailState.allVersions = [{ id: 'v1' }];
     modDetailState.type = 'shader';
     appState.currentModDetailId = 'p1';
 
-    mod.installCurrentDetailVersion();
+    await mod.installCurrentDetailVersion();
 
     expect(quickInstallMock).toHaveBeenCalledWith('p1', 'shader', 'v1');
   });

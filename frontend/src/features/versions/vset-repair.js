@@ -1,4 +1,5 @@
 import { API as API } from '../../core/api.js';
+import { escapeHtml as escapeHtml } from '../../core/utils.js';
 import { getRepairStageText } from './vset-repair-stages.js';
 import { showToast as showToast, showModal as showModal, hideModal as hideModal, showConfirmDialog as showConfirmDialog } from '../misc/ui-components.js';
 import { loadVersions as loadVersions, renderInstalledVersionsInto as renderInstalledVersionsInto } from './versions-list.js';
@@ -134,16 +135,50 @@ async function diagnoseVersion() {
 }
 
 function showDiagnoseDialog(result) {
-  const issues = result.issues || [];
+  // 后端返回的是 missingLibs / corruptLibs / clientJarOk / healthy，
+  // 这里转换成可读的问题列表（旧版的 issues 字段仍兼容）。
+  const issues = Array.isArray(result.issues) ? result.issues.slice() : [];
+  if (issues.length === 0) {
+    const missing = result.missingLibs || [];
+    const corrupt = result.corruptLibs || [];
+    if (missing.length > 0) {
+      issues.push({
+        type: 'warning',
+        message: `缺少 ${missing.length} 个库文件`,
+        solution: missing.slice(0, 10).join('\n') + (missing.length > 10 ? `\n…等 ${missing.length} 个` : ''),
+      });
+    }
+    if (corrupt.length > 0) {
+      issues.push({
+        type: 'warning',
+        message: `${corrupt.length} 个库文件损坏（大小异常）`,
+        solution: corrupt.slice(0, 10).join('\n') + (corrupt.length > 10 ? `\n…等 ${corrupt.length} 个` : ''),
+      });
+    }
+    if (result.clientJarOk === false) {
+      issues.push({
+        type: 'critical',
+        message: '客户端主 jar 缺失或为空',
+        solution: '请点击「修复」重新补全客户端文件',
+      });
+    }
+    if (issues.length === 0) {
+      issues.push({
+        type: 'info',
+        message: '版本文件完整，未发现问题',
+        solution: `已检查 ${result.totalLibs || 0} 个库文件`,
+      });
+    }
+  }
   const typeColors = { critical: '#ef4444', warning: '#f59e0b', info: '#3b82f6' };
   const typeLabels = { critical: '严重', warning: '警告', info: '信息' };
 
   let html = issues.map(issue => `
     <div style="display:flex;align-items:flex-start;gap:8px;padding:8px;border-radius:6px;background:var(--bg-active);margin-bottom:6px;">
-      <span style="color:${typeColors[issue.type]};font-weight:600;min-width:36px;">${typeLabels[issue.type]}</span>
+      <span style="color:${typeColors[issue.type] || typeColors.info};font-weight:600;min-width:36px;">${typeLabels[issue.type] || '信息'}</span>
       <div>
-        <div style="font-size:13px;">${issue.message}</div>
-        <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${issue.solution}</div>
+        <div style="font-size:13px;white-space:pre-wrap;">${escapeHtml(issue.message)}</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;white-space:pre-wrap;">${escapeHtml(issue.solution)}</div>
       </div>
     </div>
   `).join('');

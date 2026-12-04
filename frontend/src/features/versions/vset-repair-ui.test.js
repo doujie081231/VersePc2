@@ -104,6 +104,27 @@ describe('诊断结果', () => {
     expect(document.querySelector('.modal')).toBeNull();
   });
 
+  it('后端 missingLibs 结构也能渲染缺失文件', async () => {
+    repair = await loadRepair();
+    repair.showDiagnoseDialog({
+      totalLibs: 12,
+      missingLibs: ['com.example:demo:1.0'],
+      corruptLibs: [],
+      clientJarOk: false,
+      healthy: false,
+    });
+    const text = document.querySelector('.modal').textContent;
+    expect(text).toContain('缺少 1 个库文件');
+    expect(text).toContain('com.example:demo:1.0');
+    expect(text).toContain('客户端主 jar 缺失或为空');
+  });
+
+  it('文件完整时显示未发现问题', async () => {
+    repair = await loadRepair();
+    repair.showDiagnoseDialog({ totalLibs: 12, missingLibs: [], corruptLibs: [], clientJarOk: true, healthy: true });
+    expect(document.querySelector('.modal').textContent).toContain('版本文件完整，未发现问题');
+  });
+
   it('诊断成功展示弹窗', async () => {
     repair = await loadRepair();
     await repair.diagnoseVersion();
