@@ -574,10 +574,7 @@ const PageSettingsPersonalize = (function () {
               <span class="form-hint">开启后，每次打开启动器都以全屏显示（优先于窗口大小记忆）；可按右上角最大化按钮退出全屏，默认关闭</span>
             </div>
             <div class="form-group">
-              <label class="checkbox-label">
-                <input type="checkbox" id="setting-page-fade" :checked="state.pageFade" @change="onPageFadeChange($event.target.checked)">
-                <span>页面贴边渐隐</span>
-              </label>
+              <label class="checkbox-label"><input type="checkbox" id="setting-page-fade" :checked="state.pageFade" @change="onPageFadeChange($event.target.checked)"><span>页面贴边渐隐</span></label>
               <span class="form-hint">页面滚动到顶部/底部时内容逐渐淡出；若觉得遮挡信息可关闭，关闭后内容始终完整显示，默认开启</span>
             </div>
           </div>
