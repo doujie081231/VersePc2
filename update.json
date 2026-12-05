@@ -1,34 +1,34 @@
 {
-  "version": "1.9.7",
-  "releaseName": "v1.9.7",
-  "releaseDate": "2026-12-01",
-  "releaseNotes": "VersePC2 v1.9.7\n\n新增：\n- 液态玻璃界面（社区 PR #27）：玻璃边缘折射与高光、页面边缘渐隐、壁纸镜像采样\n- 个性化设置新增「浅色 / 深色」文字配色\n- 资源页面同步玻璃化\n\n修复：\n- Rust 版（Horizon）上游仓库不可用时，日志会给出明确中文说明，不再只有英文报错\n- 清理液态玻璃相关的未使用代码与 ESLint 告警",
+  "version": "1.9.8",
+  "releaseName": "v1.9.8",
+  "releaseDate": "2026-12-06",
+  "releaseNotes": "VersePC2 v1.9.8\n\n修复：\n- 同时下载主模组与前置时，下载进度可能停在某个百分比不再更新\n- 「文件名格式」设置不生效，下载后仍使用原始文件名；现支持 [译名] 文件名 / 原文件名 / [译名] 文件名 [加载器]\n- 已安装的前置（如钠）在安装其他模组时会被重复下载\n- 个性化新增「页面贴边渐隐」开关，可关闭页面顶部/底部的渐隐效果\n- Linux 下设置页部分下拉框白底白字、文字看不清的问题",
   "files": {
     "win-x64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.7/VersePC2.exe",
-      "size": 93270016,
-      "sha256": "e26e887f5cdd65f1ffccfe2fb891583179ac4b254fc86dbfa05f8301c5f34c37"
+      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.8/VersePC2.exe",
+      "size": 93286400,
+      "sha256": "ef153e5b64db280359992674341043b280978d722fcf5ec8f11e8e5118881c2a"
     },
     "win-arm64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.7/VersePC2-arm64.exe",
-      "size": 91088384,
-      "sha256": "40ba5b31dca8feda4fda2abf329a9d1956ffffc430721da9d518a7743e97a7a5"
+      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.8/VersePC2-arm64.exe",
+      "size": 91094528,
+      "sha256": "6cb0a6f4144895ce1e911f98fe25f4942ab7e76df6e310e4019c18ae06d7c9eb"
     },
     "linux-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.7/VersePC2-linux-x86_64",
-      "size": 90155776,
-      "sha256": "fb91d2d2a44b3fbcbe8989807db55c3321887b8373e956c7eb5b60fdaa6b3c7e"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.8/VersePC2-linux-x86_64",
+      "size": 90164320,
+      "sha256": "64992423fdec07ddeec686d36782138bf7c3dbae77ba42c4ec8443eafc82d63a"
     },
     "macos-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.7/VersePC2-macos-x86_64.zip",
-      "size": 81539066,
-      "sha256": "4e0c80922a6292a0e531bd242df1bb74387a9b22204a0484ecfa2bd646a0d29c"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.8/VersePC2-macos-x86_64.zip",
+      "size": 81538657,
+      "sha256": "9003cb3e79961cd35932d681a0d197c6517319bc4c098cd8cb803c97550667c6"
     },
     "macos-aarch64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.7/VersePC2-macos-aarch64.zip",
-      "size": 81117974,
-      "sha256": "71389a502b54c9629c7291010d39619f08af1d01919e7a525bf4c4745d409b4b"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.8/VersePC2-macos-aarch64.zip",
+      "size": 81122411,
+      "sha256": "98fe297be2a810073c3d2cd8e61c5cd23efc6a97c77cc6dfd2bbaf6962c93b35"
     }
   },
-  "signature": "XVPLMmLklaJ2DA4liFVyiaOSGkBiD/0Q21dEvnz7K+hJ6c2HkhmMU3PEXPrebIUmOAAconv5G49Vk8YYnCrHDA=="
+  "signature": "FUOZXL6cljhe8MPkft2nARbjDN+mZciu8zGXzgSJYIR8pOVhjNk4tpHeuHox7IzRO51QbEfsBrnNS9gN/QqkBA=="
 }
