@@ -356,8 +356,8 @@ const API = {
         apiGet('/api/mods/search', { query, source, loader, version, category, sort, limit, offset }),
     downloadMod: (projectId, source = 'modrinth', loader = '', mcVersion = '') =>
         apiPost('/api/mods/download', { projectId, source, loader, mcVersion }),
-    downloadModVersion: (versionId, projectId, source = 'modrinth', fileId = '', gameVersion = '', loader = '', savePath = '', includeDeps = true) =>
-        apiPost('/api/mods/download-version', { versionId, projectId, source, fileId, gameVersion, loader, savePath, includeDeps }),
+    downloadModVersion: (versionId, projectId, source = 'modrinth', fileId = '', gameVersion = '', loader = '', savePath = '', includeDeps = true, displayName = '') =>
+        apiPost('/api/mods/download-version', { versionId, projectId, source, fileId, gameVersion, loader, savePath, includeDeps, displayName }),
     getModDownloadStatus: (sessionId) => apiGet('/api/mods/download-status', { sessionId }),
     getModDetail: (projectId, source = 'modrinth') => apiGet('/api/mods/detail', { projectId, source }),
     getResourceImage: (url) => apiGet('/api/resource-image', { url }),

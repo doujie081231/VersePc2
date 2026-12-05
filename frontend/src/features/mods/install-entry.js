@@ -11,6 +11,13 @@ import { resolveModTarget, resolveModVersionTarget, resolveModSavePathWithConfir
 import { resolveModSavePath } from './install-paths.js';
 import { proceedModInstall, maybeShowPostInstallDeps } from './install-deps.js';
 import { showModDownloadModal, updateModSelectUI } from './install-batch.js';
+import { getModChineseName } from './chinese-names.js';
+
+function getDetailDisplayName() {
+  const data = modDetailState.data;
+  if (!data) return '';
+  return getModChineseName(data.slug || data.id || '', data.title || '') || data.title || '';
+}
 
 function installModFile(projectId, source, versionId, fileId) {
   // 捕获当前模组目标游戏版本/加载器，用于保存路径定位（Forge/Fabric 同版本号不混淆）
@@ -86,7 +93,7 @@ async function quickInstallMod(projectId, source, versionId, fileId) {
     const currentGameVersion = getCustomSelectValue('mod-filter-version') || '';
     const currentLoader = getCustomSelectValue('mod-filter-loader') || '';
     const savePath = await resolveModSavePath();
-    const result = await API.downloadModVersion(versionId || '', projectId, source, fileId || '', currentGameVersion, currentLoader, savePath);
+    const result = await API.downloadModVersion(versionId || '', projectId, source, fileId || '', currentGameVersion, currentLoader, savePath, true, getDetailDisplayName());
     if (result.success) {
       modDetailS.mdDepsCache.clear();
       dlManager.remove(pendingTaskId);

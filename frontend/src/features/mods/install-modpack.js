@@ -170,10 +170,14 @@ function showModpackInstallModal(fileName, sessionId) {
   registerImportListener();
 
   let unknownRetries = 0;
+  let pollTimer = 0;
+  const queuePoll = (delay) => {
+    pollTimer = setTimeout(poll, delay);
+  };
   const cleanup = () => {
     if (unlisten) { try { unlisten(); } catch (e) {} unlisten = null; }
-    appState.modDownloadPollTimers.forEach(t => clearTimeout(t));
-    appState.modDownloadPollTimers = [];
+    // 只停止本次整合包安装的轮询，避免连带停掉同时在下载的模组任务
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = 0; }
   };
   const poll = async () => {
     try {
@@ -213,29 +217,25 @@ function showModpackInstallModal(fileName, sessionId) {
         return;
       }
       if (data.phase === 'importing') {
-        const timer = setTimeout(poll, 500);
-        appState.modDownloadPollTimers.push(timer);
+        queuePoll(500);
         return;
       }
       if (data.status === 'unknown' || !data.status) {
         unknownRetries++;
         if (unknownRetries <= 1) {
-          const timer = setTimeout(poll, 3000);
-          appState.modDownloadPollTimers.push(timer);
+          queuePoll(3000);
           return;
         }
         cleanup();
         dlManager.update(taskId, { status: 'failed', message: '会话已失效' });
         return;
       }
-      const timer = setTimeout(poll, 500);
-      appState.modDownloadPollTimers.push(timer);
+      queuePoll(500);
     } catch (e) {
-      const timer = setTimeout(poll, 800);
-      appState.modDownloadPollTimers.push(timer);
+      queuePoll(800);
     }
   };
-  appState.modDownloadPollTimers.push(setTimeout(poll, 300));
+  queuePoll(300);
 }
 
 async function _doInstallModpack(projectId, versionId, customName) {

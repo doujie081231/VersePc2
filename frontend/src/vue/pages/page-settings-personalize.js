@@ -10,7 +10,7 @@ import { applyThemeByName } from '../../features/launch/launch-settings.js';
 import { showToast, showConfirmDialog } from '../../features/misc/ui-components.js';
 import { applyCustomThemeColor, setCustomThemeMode } from '../../features/settings/custom-theme.js';
 import { applyFontInk, STORE_KEY as FONT_INK_KEY } from '../../features/settings/font-ink.js';
-import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassBlurValue, applyLiquidGlassEffectValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
+import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassBlurValue, applyLiquidGlassEffectValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
 import { showGlobalDownloadProgress, hideGlobalDownloadProgress } from '../../features/settings/wallpaper-engine.js';
 
 import { personalizeState } from '../../features/settings/personalize-state.js';
@@ -511,6 +511,9 @@ const PageSettingsPersonalize = (function () {
       },
       onStartFullscreenChange(enabled) {
         if (typeof applyStartFullscreenValue === 'function') applyStartFullscreenValue(enabled);
+      },
+      onPageFadeChange(enabled) {
+        if (typeof applyPageFadeValue === 'function') applyPageFadeValue(enabled);
       }
     },
     template: `
@@ -569,6 +572,13 @@ const PageSettingsPersonalize = (function () {
                 <span>启动时全屏</span>
               </label>
               <span class="form-hint">开启后，每次打开启动器都以全屏显示（优先于窗口大小记忆）；可按右上角最大化按钮退出全屏，默认关闭</span>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="setting-page-fade" :checked="state.pageFade" @change="onPageFadeChange($event.target.checked)">
+                <span>页面贴边渐隐</span>
+              </label>
+              <span class="form-hint">页面滚动到顶部/底部时内容逐渐淡出；若觉得遮挡信息可关闭，关闭后内容始终完整显示，默认开启</span>
             </div>
           </div>
   `

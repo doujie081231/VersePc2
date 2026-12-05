@@ -129,6 +129,16 @@ describe('玻璃与窗口选项', () => {
     expect(apply.getPersonalizeState().startFullscreen).toBe(true);
     expect(lastStoreSet().args).toEqual({ key: 'versepc_window_start_fullscreen', value: '1' });
   });
+
+  it('页面贴边渐隐开关写入共享状态与存储', () => {
+    apply.applyPageFadeValue(false);
+    expect(apply.getPersonalizeState().pageFade).toBe(false);
+    expect(lastStoreSet().args).toEqual({ key: 'versepc_page_fade', value: '0' });
+
+    apply.applyPageFadeValue(true);
+    expect(apply.getPersonalizeState().pageFade).toBe(true);
+    expect(lastStoreSet().args).toEqual({ key: 'versepc_page_fade', value: '1' });
+  });
 });
 
 describe('主题色变量', () => {

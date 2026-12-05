@@ -6,7 +6,7 @@ import { matchInstalledVersion, resolveModSavePath } from './install-paths.js';
 import { showModDownloadModal as showModDownloadModal } from './install-batch.js';
 import { modDetailState as modDetailState } from './detail-state.js';
 import { appState as appState } from '../../core/app-state.js';
-import { formatModNameWithChinese as formatModNameWithChinese } from './chinese-names.js';
+import { formatModNameWithChinese as formatModNameWithChinese, getModChineseName as getModChineseName } from './chinese-names.js';
 import { actionAttrs as actionAttrs } from '../../core/actions.js';
 import { S } from './mod-detail-state.js';
 import { getInstalledVersionInfo } from './mod-detail-installed.js';
@@ -418,9 +418,10 @@ async function downloadAllDeps() {
       index++;
       try {
         if (btn) { btn.innerHTML = `<span>下载中 (${index}/${toDownload.length})...</span>`; }
+        const displayName = getModChineseName(dep.projectId || '', dep.title || '') || dep.title || '';
         const result = await API.downloadModVersion(
           dep.compatibleVersion.versionId, dep.projectId, source, '',
-          gameVersion, loader, savePath, false
+          gameVersion, loader, savePath, false, displayName
         );
         if (result.success && result.sessionId) {
           submitted++;

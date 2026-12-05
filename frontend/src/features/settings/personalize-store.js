@@ -2,7 +2,7 @@ import { bridge as bridge } from '../../core/tauri-bridge.js';
 import { applyThemeByName as applyThemeByName } from '../launch/launch-settings.js';
 import { showToast as showToast, showConfirmDialog as showConfirmDialog } from '../misc/ui-components.js';
 import { clearCustomThemeVars as clearCustomThemeVars, syncCustomThemeColorUI as syncCustomThemeColorUI } from './custom-theme.js';
-import { getPersonalizeState, applyWallpaperByName, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue } from './personalize-apply.js';
+import { getPersonalizeState, applyWallpaperByName, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue } from './personalize-apply.js';
 import { _updateCustomImagePreview } from './personalize-wallpaper.js';
 import { applyFontInk as applyFontInk, MODES as FONT_INK_MODES, DEFAULT_MODE as FONT_INK_DEFAULT, STORE_KEY as FONT_INK_KEY } from './font-ink.js';
 
@@ -43,7 +43,7 @@ async function loadPersonalizeStateIntoStore() {
     if (saved) legacy = JSON.parse(saved);
   } catch (e) { /* 忽略旧数据解析错误 */ }
 
-  const [savedTheme, savedWallpaper, glassBlurSaved, glassBlurPctSaved, liquidGlassSaved, liquidGlassOpacitySaved, customColor, customLight, weWallpaperSaved, navMinimalSaved, navHideLabelsSaved, navAutoCollapseSaved, navWidthSaved, rememberWindowSizeSaved, startFullscreenSaved] = await Promise.all([
+  const [savedTheme, savedWallpaper, glassBlurSaved, glassBlurPctSaved, liquidGlassSaved, liquidGlassOpacitySaved, customColor, customLight, weWallpaperSaved, navMinimalSaved, navHideLabelsSaved, navAutoCollapseSaved, navWidthSaved, rememberWindowSizeSaved, startFullscreenSaved, pageFadeSaved] = await Promise.all([
     bridge?.store?.get('versepc_theme'),
     bridge?.store?.get('versepc_wallpaper'),
     bridge?.store?.get('versepc_glass_blur'),
@@ -59,6 +59,7 @@ async function loadPersonalizeStateIntoStore() {
     bridge?.store?.get('versepc_nav_width'),
     bridge?.store?.get('versepc_window_remember_size'),
     bridge?.store?.get('versepc_window_start_fullscreen'),
+    bridge?.store?.get('versepc_page_fade'),
   ]);
 
   // ── 主题：单项键优先，其次旧复合键，最后默认浅色 ──
@@ -125,6 +126,11 @@ async function loadPersonalizeStateIntoStore() {
     ? (startFullscreenSaved === '1' || startFullscreenSaved === true)
     : false;
 
+  // ── 页面贴边渐隐：默认开启 ──
+  st.pageFade = pageFadeSaved !== null && pageFadeSaved !== undefined
+    ? (pageFadeSaved === '1' || pageFadeSaved === true)
+    : true;
+
   // ── 文字配色：浅色 / 深色 ──
   // 只有用户主动选过（choice 键存在）才沿用存档，否则用默认配色
   const [savedFontInk, savedFontInkChoice] = await Promise.all([
@@ -169,7 +175,8 @@ async function savePersonalizeSettings() {
         sidebarLabels: !st.hideNavLabels,
         sidebarPin: !st.autoCollapseNav,
         rememberWindowSize: st.rememberWindowSize,
-        startFullscreen: st.startFullscreen
+        startFullscreen: st.startFullscreen,
+        pageFade: st.pageFade
       }
     : {
         theme: document.querySelector('.theme-option.active')?.dataset.theme || 'light',
@@ -184,7 +191,8 @@ async function savePersonalizeSettings() {
         sidebarLabels: !(document.getElementById('setting-nav-hide-labels')?.checked ?? false),
         sidebarPin: !(document.getElementById('setting-nav-auto-collapse')?.checked ?? false),
         rememberWindowSize: document.getElementById('setting-window-remember-size')?.checked ?? true,
-        startFullscreen: document.getElementById('setting-window-start-fullscreen')?.checked ?? false
+        startFullscreen: document.getElementById('setting-window-start-fullscreen')?.checked ?? false,
+        pageFade: document.getElementById('setting-page-fade')?.checked ?? true
       };
 
   try {
@@ -202,6 +210,7 @@ async function savePersonalizeSettings() {
     await bridge.store.set('versepc_nav_width', Number(settings.navWidth) || 80);
     await bridge.store.set('versepc_window_remember_size', settings.rememberWindowSize ? '1' : '0');
     await bridge.store.set('versepc_window_start_fullscreen', settings.startFullscreen ? '1' : '0');
+    await bridge.store.set('versepc_page_fade', settings.pageFade === false ? '0' : '1');
     await bridge.store.set(FONT_INK_KEY, st ? st.fontInk : FONT_INK_DEFAULT);
     showToast('个性化设置已保存', 'success');
   } catch (e) {
@@ -226,6 +235,7 @@ async function resetPersonalizeSettings() {
     st.navWidth = 80;
     st.rememberWindowSize = true;
     st.startFullscreen = false;
+    st.pageFade = true;
     st.customColor = '#4c8dff';
     st.customLight = false;
     st.customColorGroupVisible = false;
@@ -249,6 +259,7 @@ async function resetPersonalizeSettings() {
   applyNavWidthValue(80);
   applyRememberWindowSizeValue(true);
   applyStartFullscreenValue(false);
+  applyPageFadeValue(true);
 
   if (typeof clearCustomThemeVars === 'function') clearCustomThemeVars();
   if (typeof syncCustomThemeColorUI === 'function') syncCustomThemeColorUI('#4c8dff');
@@ -267,7 +278,8 @@ async function resetPersonalizeSettings() {
       sidebarLabels: false,
       sidebarPin: false,
       rememberWindowSize: true,
-      startFullscreen: false
+      startFullscreen: false,
+      pageFade: true
     }));
     await bridge.store.set('versepc_theme', 'light');
     await bridge.store.set('versepc_wallpaper', 'none');
@@ -290,6 +302,7 @@ async function resetPersonalizeSettings() {
     await bridge.store.set('versepc_nav_width', 80);
     await bridge.store.set('versepc_window_remember_size', '1');
     await bridge.store.set('versepc_window_start_fullscreen', '0');
+    await bridge.store.set('versepc_page_fade', '1');
     await bridge.store.delete('versepc_window_state');
     _updateCustomImagePreview(null);
     const nameEl = document.getElementById('custom-wallpaper-file-name');
@@ -316,6 +329,7 @@ async function loadPersonalizeSettings() {
   applyHideNavLabelsValue(st.hideNavLabels);
   applyAutoCollapseNavValue(st.autoCollapseNav);
   applyNavWidthValue(st.navWidth);
+  applyPageFadeValue(st.pageFade);
 }
 
 export { loadWallpaperSubState, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings, loadPersonalizeSettings };

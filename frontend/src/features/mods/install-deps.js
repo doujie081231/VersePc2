@@ -5,13 +5,17 @@ import { showToast as showToast } from '../misc/ui-components.js';
 import { pickDependencyRootVersion } from './mod-version-utils.js';
 import { dlManager as dlManager } from '../versions/custom-download.js';
 import { modDetailState as modDetailState } from './detail-state.js';
-import { formatModNameWithChinese as formatModNameWithChinese } from './chinese-names.js';
+import { formatModNameWithChinese as formatModNameWithChinese, getModChineseName as getModChineseName } from './chinese-names.js';
 import { S } from './install-state.js';
 import { S as modDetailS } from './mod-detail-state.js';
 import { showModDownloadModal } from './install-batch.js';
 import { matchInstalledVersion, resolveModSavePath } from './install-paths.js';
 
-function showDepVersionSelectModal(projectId, source, gameVersion, loader, savePath) {
+function getDepDisplayName(projectId, title) {
+  return getModChineseName(projectId || '', title || '') || title || '';
+}
+
+function showDepVersionSelectModal(projectId, source, gameVersion, loader, savePath, title = '') {
   const existing = document.getElementById('dep-version-select-modal');
   if (existing) existing.remove();
 
@@ -43,10 +47,10 @@ function showDepVersionSelectModal(projectId, source, gameVersion, loader, saveP
   document.getElementById('dep-ver-cancel').onclick = () => modal.remove();
   modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
 
-  loadDepVersions(projectId, source, gameVersion, loader, savePath, modal);
+  loadDepVersions(projectId, source, gameVersion, loader, savePath, modal, title);
 }
 
-async function loadDepVersions(projectId, source, gameVersion, loader, savePath, modal) {
+async function loadDepVersions(projectId, source, gameVersion, loader, savePath, modal, title = '') {
   try {
     const result = await API.getProjectVersions(projectId, source, gameVersion, loader);
     const versions = result.versions || [];
@@ -92,7 +96,7 @@ async function loadDepVersions(projectId, source, gameVersion, loader, savePath,
       item.onclick = () => {
         const selectedVersionId = item.dataset.versionId;
         modal.remove();
-        downloadDepWithNestedDeps(projectId, source, selectedVersionId, savePath, gameVersion, loader);
+        downloadDepWithNestedDeps(projectId, source, selectedVersionId, savePath, gameVersion, loader, title);
       };
     });
   } catch (e) {
@@ -103,7 +107,7 @@ async function loadDepVersions(projectId, source, gameVersion, loader, savePath,
   }
 }
 
-async function downloadDepWithNestedDeps(projectId, source, versionId, savePath, gameVersion, loader) {
+async function downloadDepWithNestedDeps(projectId, source, versionId, savePath, gameVersion, loader, title = '') {
   const taskId = 'dep-' + Date.now();
   dlManager.add(taskId, '前置模组', 'mod', '', '');
   dlManager.update(taskId, { progress: 0, status: 'downloading', message: '正在解析嵌套依赖...' });
@@ -149,7 +153,7 @@ async function downloadDepWithNestedDeps(projectId, source, versionId, savePath,
       }
     }
 
-    const mainResult = await API.downloadModVersion(versionId, projectId, source, '', gameVersion, loader, savePath, false);
+    const mainResult = await API.downloadModVersion(versionId, projectId, source, '', gameVersion, loader, savePath, false, getDepDisplayName(projectId, title));
     if (mainResult.success) {
       const mainDlId = 'dep-main-' + Date.now();
       dlManager.add(mainDlId, mainResult.fileName || '前置模组', 'mod', '', '');
@@ -170,7 +174,7 @@ async function downloadDepWithNestedDeps(projectId, source, versionId, savePath,
       try {
         const depResult = await API.downloadModVersion(
           dep.compatibleVersion.versionId, dep.projectId, source, '',
-          gameVersion, loader, savePath, false
+          gameVersion, loader, savePath, false, getDepDisplayName(dep.projectId, dep.title)
         );
         if (depResult.success && depResult.sessionId) {
           const depDlId = 'dep-' + dep.projectId + '-' + Date.now();
@@ -217,7 +221,7 @@ function showDependencyDialog(projectId, source, versionId, fileId, savePath, de
         <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(dep.title)}</div>
         <div style="font-size:11px;color:var(--text-secondary);">${escapeHtml(verInfo)}</div>
       </div>
-      <button class="dep-single-download-btn" data-project-id="${escapeHtml(dep.projectId)}" style="padding:4px 10px;border-radius:6px;border:1px solid var(--accent);background:transparent;color: var(--accent-ink);cursor:pointer;font-size:11px;white-space:nowrap;${btnDisabled}" title="${ver ? '选择版本并下载前置模组' : '无兼容版本'}">下载前置</button>
+      <button class="dep-single-download-btn" data-project-id="${escapeHtml(dep.projectId)}" data-project-title="${escapeHtml(dep.title || '')}" style="padding:4px 10px;border-radius:6px;border:1px solid var(--accent);background:transparent;color: var(--accent-ink);cursor:pointer;font-size:11px;white-space:nowrap;${btnDisabled}" title="${ver ? '选择版本并下载前置模组' : '无兼容版本'}">下载前置</button>
       ${ver ? '<span style="font-size:11px;color:var(--green);">✓</span>' : '<span style="font-size:11px;color:var(--red);">✗</span>'}
     </div>`;
   }).join('');
@@ -248,7 +252,7 @@ function showDependencyDialog(projectId, source, versionId, fileId, savePath, de
       e.stopPropagation();
       const depProjectId = btn.dataset.projectId;
       modal.remove();
-      showDepVersionSelectModal(depProjectId, source, gameVersion, loader, savePath);
+      showDepVersionSelectModal(depProjectId, source, gameVersion, loader, savePath, btn.dataset.projectTitle || '');
     };
   });
 }
@@ -261,7 +265,11 @@ async function proceedModInstall(projectId, source, versionId, fileId, savePath,
   try {
     const currentGameVersion = gameVersion || getCustomSelectValue('mod-filter-version') || '';
     const currentLoader = loader || getCustomSelectValue('mod-filter-loader') || '';
-    const result = await API.downloadModVersion(versionId || '', projectId, source, fileId || '', currentGameVersion, currentLoader, savePath, includeDeps);
+    const detail = modDetailState.data;
+    const displayName = detail
+      ? (getModChineseName(detail.slug || detail.id || '', detail.title || '') || detail.title || '')
+      : '';
+    const result = await API.downloadModVersion(versionId || '', projectId, source, fileId || '', currentGameVersion, currentLoader, savePath, includeDeps, displayName);
     if (result.success) {
       modDetailS.mdDepsCache.clear();
       dlManager.remove(pendingTaskId);
@@ -493,7 +501,8 @@ async function maybeShowPostInstallDeps(projectId, source, versionId, savePath, 
         try {
           const r = await API.downloadModVersion(
             dep.compatibleVersion.versionId, dep.projectId, source, '',
-            targetGame, targetLoader, targetSavePath, false
+            targetGame, targetLoader, targetSavePath, false,
+            getDepDisplayName(dep.projectId, dep.title)
           );
           if (r.success && r.sessionId) {
             submitted++;

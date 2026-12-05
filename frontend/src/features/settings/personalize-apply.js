@@ -328,8 +328,16 @@ function syncLiquidGlassSurfaces(enabled) {
   // SDF canvas 外扩 10px、位移图用 inset=10 对齐元素边框，边缘不再采样到透明像素。
   initGlassEdgeOverlays(!!enabled);
   if (enabled) initGlassSpecular();
-  // 正文顶/底边缘的渐隐 + 加速虚化与液态玻璃开关无关，始终生效
-  initGlassPageFade(true);
+  // 正文顶/底边缘的渐隐与液态玻璃开关无关，由独立的个性化开关控制
+  const st = getPersonalizeState();
+  initGlassPageFade(st ? st.pageFade !== false : true);
+}
+
+function applyPageFadeValue(enabled) {
+  const st = getPersonalizeState();
+  if (st) st.pageFade = !!enabled;
+  bridge.store.set('versepc_page_fade', enabled ? '1' : '0').catch(() => {});
+  initGlassPageFade(!!enabled);
 }
 
 function applyThemeColors(themeName) {
@@ -367,4 +375,4 @@ function toggleLiquidGlassEffect(enabled) {
   applyLiquidGlassEffectValue(enabled);
 }
 
-export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleLiquidGlassEffect };
+export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleLiquidGlassEffect };

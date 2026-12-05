@@ -5,7 +5,7 @@ import { requestLazyLoad } from '../../core/lazy-loaders.js';
 import { dlManager as dlManager } from '../versions/custom-download.js';
 import { modDetailState } from './detail-state.js';
 import { appState as appState } from '../../core/app-state.js';
-import { formatModNameWithChinese as formatModNameWithChinese } from './chinese-names.js';
+import { formatModNameWithChinese as formatModNameWithChinese, getModChineseName as getModChineseName } from './chinese-names.js';
 import { S } from './install-state.js';
 import { resolveModSavePath } from './install-paths.js';
 
@@ -19,9 +19,8 @@ function showModDownloadModal(fileName, sessionId, savePath, iconUrl) {
   const resolvedIcon = iconUrl || modDetailState.data?.icon || '';
   dlManager.add(taskId, fileName || '模组下载', 'mod', sessionId, resolvedIcon);
 
-  appState.modDownloadPollTimers.forEach(t => clearTimeout(t));
-  appState.modDownloadPollTimers = [];
-
+  // 每个下载任务独立轮询；不能清掉其它任务的定时器，
+  // 否则同时下载主模组 + 前置时，先开始的任务会停在当前进度不再更新。
   let unknownRetries = 0;
   const poll = async () => {
     try {
@@ -203,7 +202,11 @@ async function batchDownloadMods() {
         if (modPath) targetPath = modPath;
       }
 
-      const result = await API.downloadModVersion(versionId, modId, source, fileId, sGame || currentGameVersion, sLoader || currentLoader, targetPath);
+      const info = modInfoMap[modId];
+      const displayName = info
+        ? (getModChineseName(info.slug || modId, info.title) || info.title || '')
+        : '';
+      const result = await API.downloadModVersion(versionId, modId, source, fileId, sGame || currentGameVersion, sLoader || currentLoader, targetPath, true, displayName);
       
       if (result.success) {
         await pollBatchModDownload(result.sessionId, modId);

@@ -476,7 +476,20 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
+    let display_name = body
+        .as_ref()
+        .and_then(|b| b.get("displayName"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
     let settings = storage::load_settings();
+    // 文件名格式：default=[译名] 文件名，simple=原文件名，full=[译名] 文件名 [加载器]
+    let filename_format = settings
+        .get("filenameFormat")
+        .and_then(|v| v.as_str())
+        .unwrap_or("default")
+        .to_string();
     // 前端选择的保存路径（默认模组路径）。优先使用它作为 mods 目录，
     // 未传时才按当前选中版本自动定位到该实例的 mods 文件夹。
     let save_path = body
@@ -511,6 +524,7 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
         .unwrap_or_else(|_| reqwest::Client::new());
 
     // 拉取版本信息
+    let mut resolved_loader = loader.clone();
     let (download_url, file_name, file_size, expected_sha1) = if source == "modrinth" {
         // 获取版本信息：优先按 version_id，否则按 projectId + loader/mc_version 过滤
         let version_data: Option<Value> = if !version_id.is_empty() {
@@ -561,6 +575,15 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
             Some(v) => v,
             None => return ApiResult::err(502, "未找到可用版本"),
         };
+        if resolved_loader.is_empty() {
+            resolved_loader = first
+                .get("loaders")
+                .and_then(|l| l.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|l| l.as_str())
+                .unwrap_or("")
+                .to_string();
+        }
         let files = first.get("files").and_then(|f| f.as_array());
         let primary_file = files
             .and_then(|arr| arr.iter().find(|f| f.get("primary").and_then(|p| p.as_bool()).unwrap_or(false)))
@@ -629,16 +652,22 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
         return ApiResult::err(502, "下载链接为空");
     }
 
-    // 安全文件名
-    let safe_name: String = file_name
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
-        .collect();
-    let final_name = if safe_name.is_empty() {
-        format!("{}.jar", project_id)
+    // 命中文名缺失时兜底取项目标题（Modrinth 公开接口），避免 default/full 变成 [项目ID]
+    let display_name = if display_name.is_empty() && filename_format != "simple" {
+        fetch_project_title(&client, &source, &project_id)
+            .await
+            .unwrap_or_default()
     } else {
-        safe_name
+        display_name
     };
+
+    let final_name = build_download_file_name(
+        &file_name,
+        &display_name,
+        &resolved_loader,
+        &filename_format,
+        &project_id,
+    );
     let dest_path = mods_dir.join(&final_name);
 
     // 创建下载会话
@@ -752,6 +781,93 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
     }))
 }
 
+/// 清洗下载文件名：保留 Unicode 与空格，替换各平台非法字符。
+fn sanitize_download_name(raw: &str) -> String {
+    let replaced: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    replaced.trim().trim_end_matches('.').to_string()
+}
+
+/// 拆分主名与扩展名（扩展名带点）。
+fn split_file_extension(name: &str) -> (String, String) {
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => (stem.to_string(), format!(".{}", ext)),
+        _ => (name.to_string(), String::new()),
+    }
+}
+
+/// 加载器显示名：Fabric / Forge / NeoForge / Quilt。
+fn loader_display_name(loader: &str) -> String {
+    match loader.to_ascii_lowercase().as_str() {
+        "fabric" => "Fabric".to_string(),
+        "forge" => "Forge".to_string(),
+        "neoforge" => "NeoForge".to_string(),
+        "quilt" => "Quilt".to_string(),
+        _ => loader.to_string(),
+    }
+}
+
+/// 按设置生成最终下载文件名。
+fn build_download_file_name(
+    original: &str,
+    display_name: &str,
+    loader: &str,
+    format: &str,
+    project_id: &str,
+) -> String {
+    let original = sanitize_download_name(original);
+    let original = if original.is_empty() {
+        format!("{}.jar", project_id)
+    } else {
+        original
+    };
+    let display = sanitize_download_name(display_name);
+    if format == "simple" || display.is_empty() {
+        return original;
+    }
+
+    let (stem, ext) = split_file_extension(&original);
+    if format == "full" {
+        let loader_label = loader_display_name(loader);
+        if loader_label.is_empty() {
+            format!("[{}] {}{}", display, stem, ext)
+        } else {
+            format!("[{}] {} [{}]{}", display, stem, loader_label, ext)
+        }
+    } else {
+        format!("[{}] {}{}", display, stem, ext)
+    }
+}
+
+/// 获取项目标题（仅 Modrinth，失败时返回 None）。
+async fn fetch_project_title(
+    client: &reqwest::Client,
+    source: &str,
+    project_id: &str,
+) -> Option<String> {
+    if source != "modrinth" || project_id.is_empty() {
+        return None;
+    }
+    let url = format!("{}/project/{}", MODRINTH_API, project_id);
+    let resp = client.get(&url).send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let value: Value = resp.json().await.ok()?;
+    value
+        .get("title")
+        .and_then(|t| t.as_str())
+        .map(|t| t.to_string())
+}
+
 /// POST /api/mods/download-version — 下载指定版本
 pub(crate) async fn handle_download_version(body: &Option<Value>) -> ApiResult {
     // 复用 handle_download 的逻辑，但 versionId 必填
@@ -843,4 +959,53 @@ pub(crate) fn resolve_mods_dir(settings: &Value, version_id: &str, _mc_version: 
         &data_dir,
     );
     Some(game_dir.join("mods"))
+}
+
+#[cfg(test)]
+mod download_name_tests {
+    use super::*;
+
+    #[test]
+    fn simple_keeps_original_name() {
+        assert_eq!(
+            build_download_file_name("create-1.21.1-6.0.4.jar", "机械动力", "fabric", "simple", "p"),
+            "create-1.21.1-6.0.4.jar"
+        );
+    }
+
+    #[test]
+    fn default_prefixes_translated_name() {
+        assert_eq!(
+            build_download_file_name("create-1.21.1-6.0.4.jar", "机械动力", "fabric", "default", "p"),
+            "[机械动力] create-1.21.1-6.0.4.jar"
+        );
+    }
+
+    #[test]
+    fn full_appends_loader_before_extension() {
+        assert_eq!(
+            build_download_file_name("create-1.21.1-6.0.4.jar", "机械动力", "fabric", "full", "p"),
+            "[机械动力] create-1.21.1-6.0.4 [Fabric].jar"
+        );
+        assert_eq!(
+            build_download_file_name("create-1.21.1-6.0.4.jar", "机械动力", "neoforge", "full", "p"),
+            "[机械动力] create-1.21.1-6.0.4 [NeoForge].jar"
+        );
+    }
+
+    #[test]
+    fn missing_display_name_falls_back_to_original() {
+        assert_eq!(
+            build_download_file_name("demo.jar", "", "fabric", "full", "p"),
+            "demo.jar"
+        );
+    }
+
+    #[test]
+    fn sanitizes_invalid_characters_but_keeps_unicode() {
+        assert_eq!(
+            build_download_file_name("a/b:c?.jar", "我的 模组", "fabric", "default", "p"),
+            "[我的 模组] a_b_c_.jar"
+        );
+    }
 }
