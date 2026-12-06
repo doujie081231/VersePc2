@@ -6,13 +6,23 @@
 //   2) 卡片级 filter: blur —— 只有真正压在边缘带里的卡片会被虚化（背景不动），
 //      大容器本身永远不做 blur，避免整页糊掉
 // 渐隐曲线加速：越靠近边缘变化越快。
+//
+// 渐隐深度不是固定值，而是跟着「还能滚多少」收放：
+//   - 贴在顶部（scrollTop≈0）时顶部不做渐隐，滚到底（剩余≈0）时底部不做渐隐，
+//     否则最后一行内容永远被压在渐隐带里（保存设置 / 重置默认这类按钮就看不见了）；
+//   - 页面本身不需要滚动（内容没超出可视区）时上下都是「最后一行」，
+//     整页不做渐隐 —— Rust 版这类单屏页面属于此类。
 
 const FADE_HOLD = 10; // 顶部完全透明区
-const FADE_END = 56; // 顶部渐隐结束位置
-const FADE_BOTTOM = 44; // 底部渐隐带
+const FADE_END = 56; // 顶部渐隐最大深度
+const FADE_BOTTOM = 44; // 底部渐隐最大深度
 const MAX_BLUR = 0; // 卡片最大虚化 px
 const ITEM_MAX_HEIGHT = 340; // 只把「卡片级」元素当作虚化对象
 const ITEM_LIMIT = 220; // 单页最多处理的卡片数
+
+// 渐隐曲线：t=0 在边缘（透明），t=1 在外缘（不透明）
+const TOP_CURVE = [[0, 0], [0.2, 0.04], [0.45, 0.2], [0.7, 0.49], [0.88, 0.77], [1, 1]];
+const BOTTOM_CURVE = [[0, 1], [0.12, 0.77], [0.3, 0.49], [0.55, 0.2], [0.8, 0.04], [1, 0]];
 
 let active = false;
 let frame = 0;
@@ -42,19 +52,27 @@ function applyTo(element, gradient, blurPx) {
   touched.add(element);
 }
 
-/** 加速曲线：t=0 在边缘（透明），t=1 在外缘（不透明） */
-function bodyMask(holdFrom, endAt, bottomFrom, bottomTo) {
+/**
+ * 拼 mask 渐变。坐标都是元素自身坐标系（px）：
+ *   topBand    = { from, depth }，可视区顶边在元素内的位置 + 本次渐隐深度
+ *   bottomBand = { to, depth }，可视区底边在元素内的位置 + 本次渐隐深度
+ * 某一段为 null 表示这一侧不需要渐隐（顶/底已经是内容真正的边界）。
+ */
+function bodyMask(topBand, bottomBand) {
   const stops = [];
-  const span = Math.max(1, endAt - holdFrom);
-  const curve = [[0, 0], [0.2, 0.04], [0.45, 0.2], [0.7, 0.49], [0.88, 0.77], [1, 1]];
-  curve.forEach(([t, a]) => {
-    stops.push('rgba(0, 0, 0, ' + a.toFixed(3) + ') ' + Math.round(holdFrom + span * t) + 'px');
-  });
-  if (bottomFrom !== null) {
-    const bSpan = Math.max(1, bottomTo - bottomFrom);
-    const bCurve = [[0, 1], [0.12, 0.77], [0.3, 0.49], [0.55, 0.2], [0.8, 0.04], [1, 0]];
-    bCurve.forEach(([t, a]) => {
-      stops.push('rgba(0, 0, 0, ' + a.toFixed(3) + ') ' + Math.round(bottomFrom + bSpan * t) + 'px');
+  if (!topBand) {
+    stops.push('rgba(0, 0, 0, 1) 0px');
+  } else {
+    const hold = Math.min(FADE_HOLD, topBand.depth * 0.35);
+    const span = Math.max(1, topBand.depth - hold);
+    TOP_CURVE.forEach(([t, a]) => {
+      stops.push('rgba(0, 0, 0, ' + a.toFixed(3) + ') ' + Math.round(topBand.from + hold + span * t) + 'px');
+    });
+  }
+  if (bottomBand) {
+    const span = Math.max(1, bottomBand.depth);
+    BOTTOM_CURVE.forEach(([t, a]) => {
+      stops.push('rgba(0, 0, 0, ' + a.toFixed(3) + ') ' + Math.round(bottomBand.to - span + span * t) + 'px');
     });
   }
   return 'linear-gradient(to bottom, ' + stops.join(', ') + ')';
@@ -67,7 +85,7 @@ function collectItems(page) {
   const items = [];
   const push = (el) => {
     if (!el || items.length >= ITEM_LIMIT) return;
-    // Һ̬������ SDF ��������Ҳ�� inline filter�������ܱ����ɿ�Ƭ���
+    // 液态玻璃的 SDF 折射层自带 inline filter，不能被当成卡片糊掉
     if (el.classList && (el.classList.contains('liquid-edge-canvas') || el.tagName === 'CANVAS')) return;
     const rect = el.getBoundingClientRect();
     if (rect.height < 24 || rect.height > ITEM_MAX_HEIGHT) return;
@@ -94,6 +112,20 @@ function update() {
   if (!active) return;
   const page = document.querySelector('.page.active');
   if (!page) return;
+
+  // 页面不需要滚动：顶/底就是内容真正的边界，两侧都没有「被挡住的内容」，
+  // 渐隐只会把首行和末行吃掉，这里直接不渐隐（Rust 版这类单屏页面）。
+  const scrollRange = page.scrollHeight - page.clientHeight;
+  if (scrollRange <= 1) {
+    resetAll();
+    return;
+  }
+
+  // 渐隐深度跟着「还没滚到的距离」收放：滚到底时底部渐隐带收成 0，
+  // 最后一行（保存设置 / 重置默认 等）完整可见；贴顶时顶部同理。
+  const topDepth = Math.min(FADE_END, Math.max(0, page.scrollTop));
+  const bottomDepth = Math.min(FADE_BOTTOM, Math.max(0, scrollRange - page.scrollTop));
+
   const pageRect = page.getBoundingClientRect();
   const pageTop = pageRect.top;
   const pageBottom = pageRect.bottom;
@@ -110,7 +142,7 @@ function update() {
       clearMask(child);
       return;
     }
-    // �б���Ҫ�� backdrop-filter ģ������������һ���� mask ��ʧЧ���������鲻����
+    // 列表页要保留 backdrop-filter 模糊，套一层 mask 会让它失效，所以整块不参与
     if (child.querySelector && child.querySelector('.mod-item, .modmgr-item, .mod-featured-card, .md-sidebar-section')) {
       clearMask(child);
       return;
@@ -124,31 +156,30 @@ function update() {
       clearMask(child);
       return;
     }
-    const start = pageTop - rect.top;
-    const topFade = start > 0.5 && start < rect.height;
-    const bottomEnd = pageBottom - rect.top;
-    const bottomStart = bottomEnd - FADE_BOTTOM;
-    const bottomFade = bottomEnd > 0 && bottomStart < rect.height && rect.height > FADE_END + FADE_BOTTOM;
+    // 可视区上下边沿在元素内的位置；元素完全在可视区内 / 完全在可视区外都不需要渐隐
+    const topFrom = pageTop - rect.top;
+    const bottomTo = pageBottom - rect.top;
+    const topFade = topDepth > 0.5 && topFrom > 0.5 && topFrom < rect.height;
+    const bottomFade = bottomDepth > 0.5 && bottomTo > 0 && bottomTo < rect.height;
     if (!topFade && !bottomFade) {
       clearMask(child);
       return;
     }
-    const holdFrom = topFade ? start + FADE_HOLD : start;
-    const endAt = topFade ? start + FADE_END : start + 1;
-    applyTo(child, bodyMask(holdFrom, endAt, bottomFade ? bottomStart : null, bottomFade ? bottomEnd : 0), 0);
+    const topBand = topFade ? { from: topFrom, depth: Math.min(topDepth, rect.height - topFrom) } : null;
+    const bottomBand = bottomFade ? { to: bottomTo, depth: Math.min(bottomDepth, bottomTo) } : null;
+    applyTo(child, bodyMask(topBand, bottomBand), 0);
   });
 
   // 2) 卡片虚化：只有压在边缘带里的卡片会被糊
   collectItems(page).forEach((item) => {
     const rect = item.getBoundingClientRect();
     let depth = 0;
-    // ֻ�п�Ƭ��Ĺ���ҳ�涥��֮��ſ�ʼ�黯����ֹʱ������Ƭ��������
-    // �á�����ס�ı������жϣ���Ƭֻ�д���Ѿ�������Ե��ſ�ʼ�黯��
-    // �ٰ��������߼��٣��������ſ�Ƭ��������Ե�ͺ���
+    // 只有卡片真的越过页面顶边才开始暗化，避免刚进来时整屏卡片一起变暗
+    // 按「被挡住的比例」加速：越靠近卡片自己那侧边缘耗得越快
     const h = Math.max(1, rect.height);
     const hiddenTop = Math.min(1, Math.max(0, (pageTop - rect.top) / h));
     depth = Math.max(depth, hiddenTop * hiddenTop);
-    const hiddenBottom = Math.min(1, Math.max(0, (rect.bottom - (pageBottom - FADE_BOTTOM)) / h));
+    const hiddenBottom = Math.min(1, Math.max(0, (rect.bottom - (pageBottom - bottomDepth)) / h));
     depth = Math.max(depth, hiddenBottom * hiddenBottom);
     depth = Math.min(1, Math.max(0, depth));
     // 卡片虚化当前关闭（仅保留深度计算，后续恢复时再接 filter）
@@ -182,6 +213,13 @@ function onScroll(event) {
   }
 }
 
+/// 页面切换 / 入场动画结束时重算一次：动画期间元素带着 translateY，
+/// 那段位移会被算进 mask，动画结束后必须重算，否则首屏会留下一条假的渐隐。
+function onMotionEnd(event) {
+  const target = event.target;
+  if (target && target.nodeType === 1) schedule();
+}
+
 /// 启动 / 停止页面正文边缘渐隐与内容虚化
 function initGlassPageFade(enabled) {
   if (!enabled) {
@@ -193,6 +231,8 @@ function initGlassPageFade(enabled) {
       observer = null;
     }
     document.removeEventListener('scroll', onScroll, true);
+    document.removeEventListener('animationend', onMotionEnd, true);
+    document.removeEventListener('transitionend', onMotionEnd, true);
     window.removeEventListener('resize', schedule);
     resetAll();
     return;
@@ -200,6 +240,8 @@ function initGlassPageFade(enabled) {
   if (active) return;
   active = true;
   document.addEventListener('scroll', onScroll, true);
+  document.addEventListener('animationend', onMotionEnd, true);
+  document.addEventListener('transitionend', onMotionEnd, true);
   window.addEventListener('resize', schedule);
   if (observer) observer.disconnect();
   observer = new MutationObserver(() => {
