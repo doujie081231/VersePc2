@@ -1,0 +1,9 @@
+{
+  "id": "versepc-startup-personalize",
+  "name": "启动动画个性化",
+  "version": "1.0.0",
+  "description": "在个性化设置中选择默认启动动画、导入图片或动画模板，并裁剪图片和设置 Logo 尺寸。",
+  "author": "VersePC2",
+  "permissions": {},
+  "ui": { "main": "main.js", "style": "style.css" }
+}
