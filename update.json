@@ -8,7 +8,27 @@
       "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v2.0.0/VersePC2.exe",
       "size": 93505024,
       "sha256": "d2200214f090fb5bca5ca154dd4757a795455bc3227d79abde5870ff9caf58da"
+    },
+    "win-arm64": {
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.0/VersePC2-arm64.exe",
+      "size": 91307008,
+      "sha256": "265a01f45aac6cfc442b5ca5f2326dc0b5bdeaf05b8fe5b8d88392fdb53b6793"
+    },
+    "linux-x86_64": {
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.0/VersePC2-linux-x86_64",
+      "size": 90329632,
+      "sha256": "9c112f27bf7a111a03e4b66aaf909c387f7feb5c35535ec920ddf97b9536fa7c"
+    },
+    "macos-x86_64": {
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.0/VersePC2-macos-x86_64.zip",
+      "size": 81602189,
+      "sha256": "72cc533280aa4559a6b23cde06d4846c02bbeec1d573268e8f2c58a403395564"
+    },
+    "macos-aarch64": {
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.0/VersePC2-macos-aarch64.zip",
+      "size": 81184078,
+      "sha256": "025f269bfbaa138a93c268ed5d932252b80a75318d9c434d6db392a1dc6aedfe"
     }
   },
-  "signature": "dXpEZtER6+7Ke3cFNyFGX2O0e2cvDrVReg9KkVnqJybYWv+V+UwckgP1GkApxoG4Lcjwiazw6mxlthY1ky8RDQ=="
+  "signature": "Q3vOOhIG1HUIq0VHVoX24zpSUg/Vp+DEoD8MHBId5gODVNe6m01L3nq+ffh6elG83Pi1d5xX5yNXP9fAaxXpAg=="
 }
