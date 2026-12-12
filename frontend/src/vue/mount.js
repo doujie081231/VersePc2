@@ -2,6 +2,7 @@
 // 主页立即挂载；其余页面按每批 4 个动态加载，保留原有的分批挂载节奏。
 import { createApp } from 'vue';
 import PageHome from './pages/page-home.js';
+import DownloadDock from '../components/DownloadDock.vue';
 import { markVueMountDone } from '../core/vue-ready.js';
 
 const OTHER_PAGES = [
@@ -31,7 +32,6 @@ const OTHER_PAGES = [
   ['PageSettingsPersonalize', '#page-settings-personalize', () => import('./pages/page-settings-personalize.js')],
   ['PageSettingsOther', '#page-settings-other', () => import('./pages/page-settings-other.js')],
   ['PageJava', '#page-java', () => import('./pages/page-java.js')],
-  ['PageDownloads', '#page-downloads', () => import('./pages/page-downloads.js')],
   ['PageFeedback', '#page-feedback', () => import('./pages/page-feedback.js')],
   ['PageCloud', '#page-cloud', () => import('./pages/page-cloud.js')],
 ];
@@ -65,6 +65,12 @@ function mountBatch(state) {
 window.addEventListener('DOMContentLoaded', function () {
   // 主页优先同步挂载，保证首屏最快可见
   createApp(PageHome).mount('#page-home');
+
+  // 全局下载浮窗（底部胶囊 + 可拖动小窗），任意页面可见
+  const dockEl = document.createElement('div');
+  dockEl.id = 'download-dock-root';
+  document.body.appendChild(dockEl);
+  createApp(DownloadDock).mount(dockEl);
 
   const state = { list: OTHER_PAGES, indexRef: { value: 0 } };
   setTimeout(() => {

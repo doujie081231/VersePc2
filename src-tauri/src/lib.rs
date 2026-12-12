@@ -25,6 +25,7 @@ mod nbt;
 mod network;
 pub(crate) mod platform;
 mod plugin_exec;
+mod plugin_policy;
 mod plugins;
 mod private_server;
 #[cfg(target_os = "windows")]
@@ -892,11 +893,24 @@ pub fn run() {
             plugins::plugin_list,
             plugins::plugin_uninstall,
             plugins::plugin_market_index,
+            plugins::plugin_github_index,
             plugins::plugin_download_install,
             // 插件「安全执行外部进程」（可信插件声明 native:exec 时可用）
             plugin_exec::plugin_process_exec,
             plugin_exec::plugin_process_stop,
             plugin_exec::plugin_process_status,
+            // 插件权限策略中心（授权、审计、宿主代理能力）
+            plugin_policy::plugin_policy_get,
+            plugin_policy::plugin_policy_set,
+            plugin_policy::plugin_policy_reset,
+            plugin_policy::plugin_audit_list,
+            plugin_policy::plugin_audit_clear,
+            plugin_policy::plugin_data_list,
+            plugin_policy::plugin_data_read,
+            plugin_policy::plugin_data_write,
+            plugin_policy::plugin_data_delete,
+            plugin_policy::plugin_http_request,
+            plugin_policy::plugin_open_external,
             // 红石联机内网穿透
             redstone_online::redstone_servers,
             redstone_online::redstone_scan_port,

@@ -11,8 +11,10 @@ import { navigateToPage } from '../../core/navigation.js';
 import { bridge } from '../../core/tauri-bridge.js';
 import { createApp, nextTick } from 'vue';
 import { isVueMountDone } from '../../core/vue-ready.js';
+import { showToast } from './ui-components.js';
 
 const pluginComponents = {};
+let policyMap = {};
 export let reloadPluginUI = null;
 
 (function () {
@@ -48,6 +50,22 @@ export let reloadPluginUI = null;
     return bytesToText(res);
   }
 
+  // 读取宿主权限策略（plugin_policy_get），按插件 id 缓存
+  async function loadPolicies() {
+    try {
+      const res = await bridge.invoke('plugin_policy_get', { pluginId: null });
+      const list = (res && res.ok && Array.isArray(res.plugins)) ? res.plugins : [];
+      const next = {};
+      list.forEach(function (p) {
+        if (p && p.id) next[p.id] = p.grants || {};
+      });
+      policyMap = next;
+    } catch (e) {
+      console.warn('[plugin-runtime] 读取插件权限失败', e);
+      policyMap = {};
+    }
+  }
+
   // ===== 插件权限兼容层（不是安全边界） =====
   // 插件脚本与启动器前端运行在同一 WebView，拥有相同的 window/document/网络能力。
   // 这里只提供一层“最小权限”兼容桥，方便插件按声明调用：
@@ -76,8 +94,13 @@ export let reloadPluginUI = null;
   // 受限 bridge：只暴露低风险 + 已授权能力；未列出的桥能力一律拒绝
   function _restrictedBridge(pid, dir, plugin) {
     var base = String(dir || '').toLowerCase().replace(/[\\/]+$/, '');
-    var allowNetwork = _hasPerm(plugin, 'network');
-    var hasExec = _hasNativeExec(plugin);
+    var grants = policyMap[pid] || {};
+    // 策略里没有记录时回退到清单声明，保证旧插件升级后不会被一刀切
+    var allowNetwork = grants.network === undefined ? _hasPerm(plugin, 'network') : !!grants.network;
+    var hasExec = grants.native_exec === undefined ? _hasNativeExec(plugin) : !!grants.native_exec;
+    var allowStorage = !!grants.storage;
+    var allowOpenExternal = grants.open_external !== false;
+    var allowNotify = grants.notifications !== false;
     var native = bridge || {};
     var restricted = {
       invoke: function (cmd, args) {
@@ -116,12 +139,48 @@ export let reloadPluginUI = null;
       // 本地/用户触发/只读能力：直接透传
       store: native.store,
       clipboard: native.clipboard,
-      openExternal: native.openExternal,
+      openExternal: function (url) {
+        if (!allowOpenExternal) return _pluginDeny(pid, 'openExternal');
+        return native.invoke('plugin_open_external', { pluginId: pid, url: String(url || '') });
+      },
       selectFile: native.selectFile,
       showOpenDialog: native.showOpenDialog,
       showSaveDialog: native.showSaveDialog,
       showMessageDialog: native.showMessageDialog
     };
+    // 插件专属数据目录（storage 授权）
+    if (allowStorage) {
+      restricted.data = {
+        list: function () { return native.invoke('plugin_data_list', { pluginId: pid }); },
+        read: function (key) { return native.invoke('plugin_data_read', { pluginId: pid, key: String(key || '') }); },
+        write: function (key, data) { return native.invoke('plugin_data_write', { pluginId: pid, key: String(key || ''), data: data }); },
+        delete: function (key) { return native.invoke('plugin_data_delete', { pluginId: pid, key: String(key || '') }); }
+      };
+    }
+    // 宿主代理 HTTP（network 授权 + 域名白名单）
+    if (allowNetwork) {
+      var request = function (method, url, opts) {
+        return native.invoke('plugin_http_request', {
+          pluginId: pid,
+          method: method || 'GET',
+          url: String(url || ''),
+          headers: (opts && opts.headers) || null,
+          body: opts && opts.body != null ? String(opts.body) : null
+        });
+      };
+      restricted.http = {
+        request: request,
+        get: function (url, opts) { return request('GET', url, opts); },
+        post: function (url, body, opts) { return request('POST', url, Object.assign({}, opts || {}, { body: body })); }
+      };
+    }
+    // 通知（notifications 授权）
+    if (allowNotify) {
+      restricted.notify = function (message, type) {
+        try { showToast(String(message || ''), type || 'info'); } catch (e) {}
+        return Promise.resolve({ ok: true });
+      };
+    }
     // exec 专属方法（声明 native:exec 才注入）
     if (hasExec) {
       restricted.exec = function (opts) {
@@ -417,6 +476,7 @@ export let reloadPluginUI = null;
     let res;
     try { res = await bridge.invoke('plugin_list'); }
     catch (e) { console.error('[plugin-runtime] 插件列表失败', e); return; }
+    await loadPolicies();
     const plugins = (res && res.plugins) ? res.plugins : [];
     for (const pl of plugins) {
       if (pl && pl.ui) {

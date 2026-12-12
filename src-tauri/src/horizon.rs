@@ -34,6 +34,15 @@ const MIRRORS: &[&str] = &[
     "https://ghproxy.net/",
 ];
 
+/// 上游 GitHub 仓库已下线（`horizon-rust/horizon` 返回 404），CLI 的发行列表因此为空。
+/// 官方把最后一次稳定游戏版放在自己的下载站；这里直接按它的目录结构落盘，
+/// 让 `prepare` / `play` 仍由 CLI 接管。
+const MIRROR_GAME_TAG: &str = "v0.2.97";
+const MIRROR_GAME_ASSET: &str = "horizon-windows-x64.zip";
+const MIRROR_GAME_URL: &str = "https://dl.playhorizon.dev/v0.2.97/horizon-windows-x64.zip";
+const MIRROR_GAME_SIZE: u64 = 31_775_574;
+const MIRROR_GAME_SHA256: &str = "29d3cef224aecdafea314cf6a3acb5caf8228edef9a3c5d73a0b4fe3b2696fca";
+
 #[derive(Serialize, Clone, Default)]
 pub struct HorizonStatus {
     /// 运行时（horizon-launcher.exe）是否已就位
@@ -121,8 +130,29 @@ fn ensure_runtime(dir: &Path) -> bool {
     }
 }
 
+/// 资源和「是否准备完成」的标记位置随 Horizon 版本变过：
+/// 旧版在版本目录的 `resources/`，0.2.x 起放在 `.local/horizon-client/<Minecraft 版本>/`。
+fn resources_ready(dir: &Path) -> bool {
+    if dir.join("resources").join("horizon-resources.json").is_file()
+        || dir.join("horizon-resources.json").is_file()
+    {
+        return true;
+    }
+    std::fs::read_dir(dir.join(".local").join("horizon-client"))
+        .map(|entries| {
+            entries
+                .flatten()
+                .any(|entry| entry.path().join("horizon-resources.json").is_file())
+        })
+        .unwrap_or(false)
+}
+
 /// 运行时的数据目录（Horizon 自己定的，用于判断资源是否就绪）
 fn launcher_data_dir() -> Option<PathBuf> {
+    // CLI 支持用这个环境变量把数据目录挪走；跟着它走，镜像兜底才不会装错地方。
+    if let Some(home) = std::env::var_os("HORIZON_LAUNCHER_HOME").filter(|h| !h.is_empty()) {
+        return Some(PathBuf::from(home));
+    }
     let roaming = std::env::var_os("APPDATA")?;
     Some(PathBuf::from(roaming).join("horizon-launcher"))
 }
@@ -290,10 +320,7 @@ pub async fn horizon_status(app: AppHandle) -> Result<HorizonStatus, String> {
                     .map(|v| base.join("versions").join(v))
                     .collect()
             };
-            st.prepared = version_dirs.iter().any(|d| {
-                d.join("resources").join("horizon-resources.json").is_file()
-                    || d.join("horizon-resources.json").is_file()
-            });
+            st.prepared = version_dirs.iter().any(|d| resources_ready(d));
         }
         Ok(st)
     })
@@ -425,6 +452,134 @@ pub async fn horizon_install_runtime(app: AppHandle) -> Result<HorizonStatus, St
     horizon_status(app.clone()).await
 }
 
+/// CLI 的发行列表来自 GitHub Releases；仓库 404 时它返回空数组而不是报错。
+/// 先问一次，空就直接走镜像兜底，别让用户再吃一条「No release has a build…」。
+fn cli_has_remote_releases(exe: &Path) -> bool {
+    run_capture(exe, &["versions", "--json"])
+        .ok()
+        .and_then(|text| serde_json::from_str::<Vec<serde_json::Value>>(text.trim()).ok())
+        .is_some_and(|list| !list.is_empty())
+}
+
+/// 解 zip 到 `to`；带 `enclosed_name` 检查，避免压缩包里的 `..` 写到目录外。
+fn extract_zip(zip_path: &Path, to: &Path) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("不是有效的 zip: {e}"))?;
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        let Some(rel) = entry.enclosed_name() else {
+            continue;
+        };
+        let out = to.join(&rel);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+            continue;
+        }
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let mut target = std::fs::File::create(&out).map_err(|e| e.to_string())?;
+        std::io::copy(&mut entry, &mut target).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// 官方包只有一个顶层目录（`horizon-windows-x64/`）时取它的内容；否则用解压根目录。
+fn single_top_dir(dir: &Path) -> PathBuf {
+    let entries: Vec<_> = std::fs::read_dir(dir)
+        .map(|rd| rd.flatten().collect())
+        .unwrap_or_default();
+    match entries.as_slice() {
+        [only] if only.path().is_dir() => only.path(),
+        _ => dir.to_path_buf(),
+    }
+}
+
+/// 从官方下载站直接装最后一次稳定游戏版，然后让 CLI 把它设为当前版本。
+///
+/// 目录结构与 CLI 自己安装的一致：`versions/<tag>/` 放解压内容，最后写一个空的
+/// `.installed` 作为「装完了」的标记；缺这个标记，`versions --installed` 不会认。
+async fn install_from_mirror(app: &AppHandle, exe: &Path) -> Result<(), String> {
+    use futures_util::StreamExt;
+    use sha2::{Digest, Sha256};
+    use std::io::Write;
+
+    let base = launcher_data_dir().ok_or("找不到 Horizon 的数据目录（%APPDATA%）")?;
+    let versions = base.join("versions");
+    std::fs::create_dir_all(&versions).map_err(|e| format!("{}: {e}", versions.display()))?;
+    let target = versions.join(MIRROR_GAME_TAG);
+
+    if !target.join(".installed").is_file() {
+        let client = http_client(900)?;
+        let resp = client
+            .get(MIRROR_GAME_URL)
+            .send()
+            .await
+            .map_err(|e| format!("请求失败: {e}"))?
+            .error_for_status()
+            .map_err(|e| format!("HTTP {e}"))?;
+        let total = resp.content_length().unwrap_or(MIRROR_GAME_SIZE);
+
+        // 暂存在 versions 下（同一磁盘），装完再改名；失败的半成品不会冒充已安装版本
+        let staging = versions.join(format!(".mirror-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&staging);
+        std::fs::create_dir_all(&staging).map_err(|e| format!("{}: {e}", staging.display()))?;
+        let archive = staging.join(MIRROR_GAME_ASSET);
+
+        let mut file = std::fs::File::create(&archive).map_err(|e| e.to_string())?;
+        let mut stream = resp.bytes_stream();
+        let mut hash = Sha256::new();
+        let mut done: u64 = 0;
+        while let Some(chunk) = stream.next().await {
+            let bytes = chunk.map_err(|e| format!("读取失败: {e}"))?;
+            file.write_all(&bytes).map_err(|e| e.to_string())?;
+            hash.update(&bytes);
+            done += bytes.len() as u64;
+            let _ = app.emit(
+                "horizon-progress",
+                serde_json::json!({ "phase": "game", "done": done, "total": total }),
+            );
+        }
+        drop(file);
+
+        let digest = format!("{:x}", hash.finalize());
+        if done != MIRROR_GAME_SIZE || !digest.eq_ignore_ascii_case(MIRROR_GAME_SHA256) {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(format!(
+                "镜像包校验失败（{done} 字节，SHA-256 {digest}），请稍后重试"
+            ));
+        }
+
+        let unpacked = staging.join("unpacked");
+        extract_zip(&archive, &unpacked)?;
+        let top = single_top_dir(&unpacked);
+        if !top.join("horizon-client.exe").is_file() {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err("镜像包里没有 horizon-client.exe".into());
+        }
+        if target.exists() {
+            std::fs::remove_dir_all(&target).map_err(|e| format!("{}: {e}", target.display()))?;
+        }
+        std::fs::rename(&top, &target).map_err(|e| format!("{}: {e}", target.display()))?;
+        std::fs::write(target.join(".installed"), "").map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_dir_all(&staging);
+    }
+
+    // 选中刚装好的版本；CLI 不认的话 prepare 会去用别的版本
+    let _ = run_capture(exe, &["settings", "selected-version", MIRROR_GAME_TAG]);
+    let selected = run_capture(exe, &["settings", "--json"])
+        .ok()
+        .and_then(|text| parse_selected(&text));
+    if selected.as_deref() != Some(MIRROR_GAME_TAG) {
+        return Err(format!("{MIRROR_GAME_TAG} 已装好，但没能把它设为当前版本"));
+    }
+    let _ = app.emit(
+        "horizon-log",
+        serde_json::json!({ "line": format!("已从官方镜像安装 {MIRROR_GAME_TAG}"), "kind": "ok" }),
+    );
+    Ok(())
+}
+
 /// 跑一个步骤：install / prepare / signin / play，输出按行回到界面
 #[tauri::command]
 pub async fn horizon_step(app: AppHandle, step: String) -> Result<i32, String> {
@@ -433,7 +588,31 @@ pub async fn horizon_step(app: AppHandle, step: String) -> Result<i32, String> {
         return Err("运行时尚未下载".into());
     }
     let args: Vec<&str> = match step.as_str() {
-        "install" => vec!["install", "latest"],
+        "install" => {
+            // 上游 GitHub 仓库下线后，CLI 的发行列表是空的（它只会返回 `[]`）。
+            // 探测放到阻塞线程里，避免在异步线程上跑 std::process。
+            let probe = exe.clone();
+            let has_releases =
+                tauri::async_runtime::spawn_blocking(move || cli_has_remote_releases(&probe))
+                    .await
+                    .unwrap_or(false);
+            if !has_releases {
+                let _ = app.emit(
+                    "horizon-log",
+                    serde_json::json!({
+                        "line": "上游版本索引为空（GitHub 仓库已下线），改用官方镜像直接安装 v0.2.97",
+                        "kind": "info",
+                    }),
+                );
+                install_from_mirror(&app, &exe).await?;
+                let _ = app.emit(
+                    "horizon-step-done",
+                    serde_json::json!({ "step": step, "code": 0 }),
+                );
+                return Ok(0);
+            }
+            vec!["install", "latest"]
+        }
         "prepare" => vec!["prepare", "--download"],
         "signin" => vec!["account", "sign-in"],
         "play" => vec!["play"],
@@ -620,6 +799,57 @@ fn parse_account(text: &str) -> Option<String> {
 #[cfg(test)]
 mod bundled_runtime_tests {
     use super::*;
+
+    /// 0.2.x 把资源清单放在 `.local/horizon-client/<版本>/`，不能只看旧版的 `resources/`。
+    #[test]
+    fn prepared_resources_are_found_under_dot_local() {
+        let dir = std::env::temp_dir().join(format!("verse-horizon-res-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let version = dir.join("v0.2.97");
+        std::fs::create_dir_all(version.join(".local/horizon-client/26.3")).unwrap();
+        assert!(!resources_ready(&version));
+        std::fs::write(
+            version.join(".local/horizon-client/26.3/horizon-resources.json"),
+            b"{}",
+        )
+        .unwrap();
+        assert!(resources_ready(&version));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 镜像包只有一层 `horizon-windows-x64/`：解包后要能取到里面的 exe，
+    /// 目录层级不对就没法按 CLI 的 `versions/<tag>/` 布局落盘。
+    #[test]
+    fn mirror_zip_unpacks_one_top_folder() {
+        use std::io::Write;
+
+        let dir = std::env::temp_dir().join(format!("verse-horizon-zip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let zip_path = dir.join("pack.zip");
+        {
+            let file = std::fs::File::create(&zip_path).unwrap();
+            let mut zip = zip::ZipWriter::new(file);
+            let opts = zip::write::SimpleFileOptions::default();
+            zip.start_file("horizon-windows-x64/horizon-client.exe", opts)
+                .unwrap();
+            zip.write_all(b"MZ").unwrap();
+            zip.start_file("horizon-windows-x64/mods/readme.txt", opts)
+                .unwrap();
+            zip.write_all(b"mods").unwrap();
+            zip.finish().unwrap();
+        }
+
+        let out = dir.join("unpacked");
+        extract_zip(&zip_path, &out).unwrap();
+        let top = single_top_dir(&out);
+        assert_eq!(top.file_name().unwrap(), "horizon-windows-x64");
+        assert!(top.join("horizon-client.exe").is_file());
+        assert!(top.join("mods/readme.txt").is_file());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// 内置包必须真能解出可执行文件——这是「用户不用下载 27MB」的唯一依据，
     /// 包坏了（截断、上游换了布局）必须在构建时就暴露，而不是等用户点开才发现。

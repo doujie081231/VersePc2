@@ -206,6 +206,7 @@ pub fn default_settings() -> Value {
         "targetDir": "",
         "sslVerify": false,
         "modSource": "modrinth",
+        "githubToken": "",
         "filenameFormat": "default",
         "modStyle": "title",
         "ignoreQuilt": false,

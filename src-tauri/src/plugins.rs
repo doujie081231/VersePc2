@@ -4,7 +4,9 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
+use futures::stream::{self, StreamExt};
 use serde_json::{json, Value};
 
 use crate::storage;
@@ -12,6 +14,39 @@ use crate::storage;
 /// 默认插件市场索引地址（独立 Gitee 插件仓库）。
 const DEFAULT_INDEX_URL: &str =
     "https://gitee.com/doujie081231/verseplugin/raw/master/index.json";
+
+/// GitHub 社区插件发现约定：仓库打上该 topic 即进入插件市场。
+const GITHUB_PLUGIN_TOPIC: &str = "versepc-plugin";
+const GITHUB_API: &str = "https://api.github.com";
+const GITHUB_RAW: &str = "https://raw.githubusercontent.com";
+const GITHUB_CACHE_TTL: Duration = Duration::from_secs(300);
+
+static GITHUB_CACHE: std::sync::OnceLock<std::sync::Mutex<HashMap<String, (Instant, Value)>>> =
+    std::sync::OnceLock::new();
+
+fn github_cache() -> &'static std::sync::Mutex<HashMap<String, (Instant, Value)>> {
+    GITHUB_CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+fn github_cache_get(key: &str) -> Option<Value> {
+    let mut cache = github_cache().lock().ok()?;
+    match cache.get(key) {
+        Some((saved, value)) if saved.elapsed() < GITHUB_CACHE_TTL => Some(value.clone()),
+        _ => {
+            cache.remove(key);
+            None
+        }
+    }
+}
+
+fn github_cache_set(key: &str, value: &Value) {
+    if let Ok(mut cache) = github_cache().lock() {
+        cache.insert(key.to_string(), (Instant::now(), value.clone()));
+        if cache.len() > 64 {
+            cache.retain(|_, (saved, _)| saved.elapsed() < GITHUB_CACHE_TTL);
+        }
+    }
+}
 
 // ============== 路径 ==============
 
@@ -373,6 +408,72 @@ pub fn plugin_uninstall(id: String) -> Value {
 
 // ============== 插件市场 ==============
 
+/// 已安装插件 id -> version，供市场列表标注安装/更新状态。
+fn installed_versions() -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    if let Some(arr) = list_installed().get("plugins").and_then(|v| v.as_array()) {
+        for p in arr {
+            let id = p.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let ver = p.get("installedVersion").and_then(|v| v.as_str()).unwrap_or("");
+            if !id.is_empty() {
+                map.insert(id.to_string(), ver.to_string());
+            }
+        }
+    }
+    map
+}
+
+fn version_numbers(version: &str) -> Vec<u64> {
+    version
+        .trim()
+        .trim_start_matches(['v', 'V'])
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse::<u64>().ok())
+        .collect()
+}
+
+/// 比较版本号：latest 是否比 installed 新。无法解析时退化为字符串比较。
+fn version_is_newer(latest: &str, installed: &str) -> bool {
+    if latest.is_empty() || installed.is_empty() || latest == installed {
+        return false;
+    }
+    let a = version_numbers(latest);
+    let b = version_numbers(installed);
+    if a.is_empty() || b.is_empty() {
+        return latest != installed;
+    }
+    for i in 0..a.len().max(b.len()) {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        if x != y {
+            return x > y;
+        }
+    }
+    false
+}
+
+fn annotate_market_items(items: Vec<Value>, installed: &HashMap<String, String>) -> Vec<Value> {
+    items
+        .into_iter()
+        .map(|mut item| {
+            let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let latest = item.get("version").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let installed_ver = installed.get(&id).cloned().unwrap_or_default();
+            let is_installed = !installed_ver.is_empty();
+            if let Value::Object(ref mut obj) = item {
+                obj.insert("isInstalled".into(), json!(is_installed));
+                obj.insert("installedVersion".into(), json!(installed_ver.clone()));
+                obj.insert(
+                    "hasUpdate".into(),
+                    json!(is_installed && version_is_newer(&latest, &installed_ver)),
+                );
+            }
+            item
+        })
+        .collect()
+}
+
 /// 拉取插件市场索引并叠加已安装信息。
 pub async fn market_index(index_url: &str) -> Value {
     let url = if index_url.trim().is_empty() {
@@ -381,17 +482,7 @@ pub async fn market_index(index_url: &str) -> Value {
         index_url.to_string()
     };
 
-    let installed = list_installed();
-    let mut installed_map: HashMap<String, String> = HashMap::new();
-    if let Some(arr) = installed.get("plugins").and_then(|v| v.as_array()) {
-        for p in arr {
-            let id = p.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let ver = p.get("installedVersion").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if !id.is_empty() {
-                installed_map.insert(id, ver);
-            }
-        }
-    }
+    let installed = installed_versions();
 
     match crate::modloaders::shared::fetch_json(&url).await {
         Ok(v) => {
@@ -400,23 +491,273 @@ pub async fn market_index(index_url: &str) -> Value {
                 .and_then(|p| p.as_array())
                 .cloned()
                 .unwrap_or_default();
-            let mut annotated: Vec<Value> = Vec::new();
-            for mut item in items {
-                let id = item.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
-                let latest = item.get("version").and_then(|x| x.as_str()).unwrap_or("").to_string();
-                let installed_ver = installed_map.get(&id).cloned().unwrap_or_default();
-                let is_installed = !installed_ver.is_empty();
-                if let Value::Object(ref mut obj) = item {
-                    obj.insert("isInstalled".into(), json!(is_installed));
-                    obj.insert("installedVersion".into(), json!(installed_ver));
-                    obj.insert("hasUpdate".into(), json!(is_installed && !latest.is_empty() && installed_ver != latest));
-                }
-                annotated.push(item);
-            }
-            json!({ "ok": true, "plugins": annotated, "source": url })
+            json!({
+                "ok": true,
+                "plugins": annotate_market_items(items, &installed),
+                "source": url
+            })
         }
         Err(e) => json!({ "ok": false, "error": format!("无法拉取插件市场索引: {}", e), "source": url }),
     }
+}
+
+/// GitHub 仓库搜索：只认打了 versepc-plugin topic 的公开仓库。
+async fn github_search_repositories(keyword: &str, token: &str) -> Result<Value, String> {
+    let mut query = format!("topic:{}", GITHUB_PLUGIN_TOPIC);
+    let kw = keyword.trim();
+    if !kw.is_empty() {
+        query.push(' ');
+        query.push_str(kw);
+    }
+    let url = format!(
+        "{}/search/repositories?q={}&sort=stars&order=desc&per_page=30",
+        GITHUB_API,
+        urlencoding::encode(&query)
+    );
+    if let Some(cached) = github_cache_get(&url) {
+        return Ok(cached);
+    }
+
+    // 先直连 GitHub API；国内直连失败或被限流时，再走 gh-proxy 镜像。
+    let candidates = [(url.clone(), true), (format!("https://gh-proxy.com/{}", url), false)];
+    let mut last_error = String::new();
+    for (index, (request_url, allow_auth)) in candidates.iter().enumerate() {
+        let mut request = crate::modloaders::shared::shared_client()
+            .get(request_url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .timeout(Duration::from_secs(if index == 0 { 12 } else { 15 }));
+        if *allow_auth && !token.is_empty() {
+            request = request.bearer_auth(token);
+        }
+        match request.send().await {
+            Ok(resp) => {
+                let status = resp.status();
+                if status.is_success() {
+                    match resp.json::<Value>().await {
+                        Ok(value) => {
+                            github_cache_set(&url, &value);
+                            return Ok(value);
+                        }
+                        Err(e) => {
+                            last_error = format!("GitHub 搜索响应解析失败: {}", e);
+                            continue;
+                        }
+                    }
+                }
+                if status.as_u16() == 403 || status.as_u16() == 429 {
+                    last_error =
+                        "GitHub 搜索次数已达上限，请稍后再试；配置 githubToken 可提高额度".to_string();
+                    continue;
+                }
+                let text = resp.text().await.unwrap_or_default();
+                last_error = format!(
+                    "GitHub 搜索失败 HTTP {}: {}",
+                    status,
+                    text.chars().take(160).collect::<String>()
+                );
+            }
+            Err(e) => last_error = format!("GitHub 搜索请求失败: {}", e),
+        }
+    }
+    Err(last_error)
+}
+
+/// 读取仓库内文件：先直连 raw.githubusercontent.com，失败后走国内镜像。
+async fn github_raw_json(path: &str, token: &str) -> Option<Value> {
+    let cache_key = format!("{}/{}", GITHUB_RAW, path);
+    if let Some(cached) = github_cache_get(&cache_key) {
+        return Some(cached);
+    }
+    let candidates = [
+        cache_key.clone(),
+        format!("https://ghproxy.net/{}/{}", GITHUB_RAW, path),
+        format!("https://gh-proxy.com/{}/{}", GITHUB_RAW, path),
+    ];
+    for (index, url) in candidates.iter().enumerate() {
+        let mut request = crate::modloaders::shared::shared_client()
+            .get(url)
+            .timeout(Duration::from_secs(if index == 0 { 8 } else { 6 }));
+        if index == 0 && !token.is_empty() {
+            request = request.bearer_auth(token);
+        }
+        if let Ok(resp) = request.send().await
+            && resp.status().is_success()
+            && let Ok(value) = resp.json::<Value>().await
+        {
+            github_cache_set(&cache_key, &value);
+            return Some(value);
+        }
+    }
+    None
+}
+
+fn normalize_plugin_category(raw: &str) -> &'static str {
+    match raw {
+        "personalize" => "personalize",
+        "server" => "server",
+        "other" => "other",
+        _ => "function",
+    }
+}
+
+/// 把一个 GitHub 仓库转换成插件市场条目；缺少合法 plugin.json 时返回 None。
+async fn github_repo_to_plugin(repo: Value, token: &str) -> Option<Value> {
+    if repo.get("archived").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return None;
+    }
+    let full_name = repo.get("full_name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if full_name.is_empty() {
+        return None;
+    }
+    let branch = repo
+        .get("default_branch")
+        .and_then(|v| v.as_str())
+        .unwrap_or("main")
+        .to_string();
+    let manifest = github_raw_json(&format!("{}/{}/plugin.json", full_name, branch), token).await?;
+
+    let id = manifest.get("id").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let name = manifest.get("name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let version = manifest.get("version").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if id.is_empty() || name.is_empty() || version.is_empty() || !valid_plugin_id(&id) {
+        return None;
+    }
+
+    let owner = repo
+        .pointer("/owner/login")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let repo_url = repo.get("html_url").and_then(|v| v.as_str()).unwrap_or("");
+    let description = manifest
+        .get("description")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .or_else(|| repo.get("description").and_then(|v| v.as_str()))
+        .unwrap_or("");
+    let author = manifest
+        .get("author")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(owner);
+
+    let raw_icon = manifest.get("icon").and_then(|v| v.as_str()).unwrap_or("");
+    let icon = if raw_icon.starts_with("http://") || raw_icon.starts_with("https://") {
+        raw_icon.to_string()
+    } else if raw_icon.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "{}/{}/{}/{}",
+            GITHUB_RAW,
+            full_name,
+            branch,
+            raw_icon.trim_start_matches("./")
+        )
+    };
+
+    // 优先使用仓库 Release 里约定的附件名；没有时回退源码 zip（install_from_zip 支持单层目录）。
+    let download_url = manifest
+        .get("downloadUrl")
+        .and_then(|v| v.as_str())
+        .filter(|u| u.starts_with("https://"))
+        .map(|u| u.to_string())
+        .or_else(|| {
+            manifest
+                .get("releaseAsset")
+                .and_then(|v| v.as_str())
+                .filter(|asset| !asset.is_empty())
+                .map(|asset| {
+                    format!(
+                        "https://github.com/{}/releases/latest/download/{}",
+                        full_name,
+                        urlencoding::encode(asset)
+                    )
+                })
+        })
+        .unwrap_or_else(|| {
+            format!(
+                "https://github.com/{}/archive/refs/heads/{}.zip",
+                full_name, branch
+            )
+        });
+
+    Some(json!({
+        "id": id,
+        "name": name,
+        "version": version,
+        "description": description,
+        "author": author,
+        "icon": icon,
+        "category": normalize_plugin_category(
+            manifest.get("category").and_then(|v| v.as_str()).unwrap_or("")
+        ),
+        "permissions": manifest.get("permissions").cloned().unwrap_or(json!({})),
+        "homepage": manifest.get("homepage").and_then(|v| v.as_str()).unwrap_or(repo_url),
+        "repo": full_name,
+        "repoUrl": repo_url,
+        "stars": repo.get("stargazers_count").and_then(|v| v.as_u64()).unwrap_or(0),
+        "updatedAt": repo.get("updated_at").and_then(|v| v.as_str()).unwrap_or(""),
+        "downloadUrl": download_url,
+        "size": manifest.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
+        "sha256": manifest.get("sha256").and_then(|v| v.as_str()).unwrap_or(""),
+        "source": "github",
+        "verified": false
+    }))
+}
+
+/// 从 GitHub topic 聚合社区插件市场。
+pub async fn github_market_index(keyword: &str) -> Value {
+    let settings = storage::load_settings();
+    let token = settings
+        .get("githubToken")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    let search = match github_search_repositories(keyword, &token).await {
+        Ok(value) => value,
+        Err(e) => {
+            return json!({
+                "ok": false,
+                "error": e,
+                "source": "github",
+                "topic": GITHUB_PLUGIN_TOPIC
+            });
+        }
+    };
+
+    let repos = search
+        .get("items")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut plugins: Vec<Value> = stream::iter(repos)
+        .map(|repo| {
+            let token = token.clone();
+            async move { github_repo_to_plugin(repo, &token).await }
+        })
+        .buffer_unordered(8)
+        .filter_map(|item| async move { item })
+        .collect()
+        .await;
+
+    // 同一个 id 只保留星标排序最靠前的一个，避免列表重复
+    let mut seen = std::collections::HashSet::new();
+    plugins.retain(|plugin| {
+        let id = plugin.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        !id.is_empty() && seen.insert(id.to_string())
+    });
+
+    let installed = installed_versions();
+    json!({
+        "ok": true,
+        "plugins": annotate_market_items(plugins, &installed),
+        "source": "github",
+        "topic": GITHUB_PLUGIN_TOPIC,
+        "total": search.get("total_count").and_then(|v| v.as_u64()).unwrap_or(0)
+    })
 }
 
 /// 下载插件包（校验 sha256）并安装。
@@ -504,6 +845,12 @@ pub async fn plugin_market_index(index_url: String) -> Value {
     market_index(&index_url).await
 }
 
+/// 拉取 GitHub topic 社区插件。请求参数：{ keyword? }
+#[tauri::command]
+pub async fn plugin_github_index(keyword: String) -> Value {
+    github_market_index(&keyword).await
+}
+
 /// 从市场下载并安装插件。请求参数：{ url, sha256?, size?, expectedId? }
 #[tauri::command]
 pub async fn plugin_download_install(
@@ -514,6 +861,46 @@ pub async fn plugin_download_install(
     expected_id: String,
 ) -> Value {
     download_and_install(app, url, sha256, size, expected_id).await
+}
+
+#[cfg(test)]
+mod github_market_tests {
+    use super::*;
+
+    #[test]
+    fn version_compare_handles_multi_digit_parts() {
+        assert!(version_is_newer("1.10.0", "1.9.0"));
+        assert!(version_is_newer("2.0.0", "1.99.99"));
+        assert!(!version_is_newer("1.9.0", "1.10.0"));
+        assert!(!version_is_newer("1.0.0", "1.0.0"));
+        assert!(version_is_newer("v1.2.0", "1.1.9"));
+        assert!(!version_is_newer("", "1.0.0"));
+        assert!(!version_is_newer("1.0.0", ""));
+    }
+
+    #[test]
+    fn annotate_marks_update_only_when_newer() {
+        let mut installed = HashMap::new();
+        installed.insert("demo".to_string(), "1.2.0".to_string());
+        let items = vec![
+            json!({ "id": "demo", "version": "1.10.0" }),
+            json!({ "id": "other", "version": "1.0.0" }),
+        ];
+        let annotated = annotate_market_items(items, &installed);
+        assert_eq!(annotated[0]["hasUpdate"], json!(true));
+        assert_eq!(annotated[0]["isInstalled"], json!(true));
+        assert_eq!(annotated[1]["hasUpdate"], json!(false));
+        assert_eq!(annotated[1]["isInstalled"], json!(false));
+    }
+
+    #[test]
+    fn category_is_normalized() {
+        assert_eq!(normalize_plugin_category("personalize"), "personalize");
+        assert_eq!(normalize_plugin_category("server"), "server");
+        assert_eq!(normalize_plugin_category("other"), "other");
+        assert_eq!(normalize_plugin_category(""), "function");
+        assert_eq!(normalize_plugin_category("unknown"), "function");
+    }
 }
 
 #[cfg(test)]

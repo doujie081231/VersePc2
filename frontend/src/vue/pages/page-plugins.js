@@ -19,17 +19,34 @@ const PagePlugins = {
         { key: 'personalize', name: '个性化' }
       ],
       curTab: 'all',
+      source: 'official',
       keyword: '',
       plugins: [],
+      githubPlugins: [],
       loading: true,
+      githubLoading: false,
+      githubLoaded: false,
       error: '',
-      busy: ''
+      githubError: '',
+      busy: '',
+      policyOpen: false,
+      policies: [],
+      auditRows: [],
+      policyBusy: '',
+      grantKeys: ['network', 'native_exec', 'storage', 'open_external', 'notifications']
     };
   },
   computed: {
+    currentLoading() {
+      return this.source === 'github' ? this.githubLoading : this.loading;
+    },
+    currentError() {
+      return this.source === 'github' ? this.githubError : this.error;
+    },
     filtered() {
       const kw = this.keyword.trim().toLowerCase();
-      return this.plugins.filter(p => {
+      const list = this.source === 'github' ? this.githubPlugins : this.plugins;
+      return list.filter(p => {
         // 开服类插件并入"功能"分类展示
         const cat = p.category || 'function';
         let okTab;
@@ -62,6 +79,127 @@ const PagePlugins = {
     },
     setTab(k) {
       this.curTab = k;
+    },
+    async setSource(src) {
+      this.source = src;
+      if (src === 'github' && !this.githubLoaded && !this.githubLoading) {
+        await this.loadGithub();
+      }
+    },
+    async refreshCurrent() {
+      if (this.source === 'github') await this.loadGithub();
+      else await this.loadMarket();
+    },
+    /** GitHub 社区插件：仓库加 versepc-plugin topic 并提供 plugin.json 即可被搜到 */
+    async loadGithub() {
+      this.githubLoading = true;
+      this.githubError = '';
+      try {
+        const res = await bridge.invoke('plugin_github_index', { keyword: '' });
+        if (res && res.ok) {
+          this.githubPlugins = Array.isArray(res.plugins) ? res.plugins : [];
+          this.githubLoaded = true;
+        } else {
+          this.githubError = (res && res.error) || '无法搜索 GitHub 社区插件';
+        }
+      } catch (e) {
+        this.githubError = e && e.message ? e.message : String(e);
+      } finally {
+        this.githubLoading = false;
+      }
+    },
+    async togglePolicyView() {
+      this.policyOpen = !this.policyOpen;
+      if (this.policyOpen) await this.loadPolicyData();
+    },
+    async loadPolicyData() {
+      try {
+        const res = await bridge.invoke('plugin_policy_get', { pluginId: null });
+        if (res && res.ok) this.policies = Array.isArray(res.plugins) ? res.plugins : [];
+        else this.showToast((res && res.error) || '读取权限失败', 'error');
+      } catch (e) {
+        this.showToast(e && e.message ? e.message : String(e), 'error');
+      }
+      await this.loadAudit();
+    },
+    async loadAudit() {
+      try {
+        const res = await bridge.invoke('plugin_audit_list', { limit: 50 });
+        if (res && res.ok) this.auditRows = Array.isArray(res.rows) ? res.rows : [];
+      } catch (e) {}
+    },
+    grantLabel(key) {
+      const map = {
+        network: '网络访问',
+        native_exec: '执行外部程序',
+        storage: '数据存储',
+        open_external: '打开外链',
+        notifications: '发送通知'
+      };
+      return map[key] || key;
+    },
+    canGrant(p, key) {
+      if (key !== 'native_exec') return true;
+      const native = p && p.permissions && p.permissions.native;
+      return Array.isArray(native) && native.indexOf('exec') >= 0;
+    },
+    async toggleGrant(p, key) {
+      if (this.policyBusy) return;
+      this.policyBusy = p.id + ':' + key;
+      const next = !(p.grants && p.grants[key]);
+      try {
+        const res = await bridge.invoke('plugin_policy_set', { pluginId: p.id, grant: key, granted: next });
+        if (res && res.ok) {
+          p.grants = res.grants || p.grants;
+          this.showToast(next ? '已授权：' + this.grantLabel(key) : '已撤销：' + this.grantLabel(key), 'success');
+          if (reloadPluginUI) reloadPluginUI();
+          await this.loadAudit();
+        } else if (res && res.denied) {
+          this.showToast('已取消授权', 'info');
+        } else {
+          this.showToast((res && res.error) || '授权失败', 'error');
+        }
+      } catch (e) {
+        this.showToast(e && e.message ? e.message : String(e), 'error');
+      } finally {
+        this.policyBusy = '';
+      }
+    },
+    async resetPolicy(p) {
+      if (this.policyBusy) return;
+      const ok = await window.showConfirmDialog('撤销权限', '撤销插件「' + (p.name || p.id) + '」的全部权限？', '撤销', '取消');
+      if (!ok) return;
+      this.policyBusy = p.id + ':reset';
+      try {
+        const res = await bridge.invoke('plugin_policy_reset', { pluginId: p.id });
+        if (res && res.ok) {
+          p.grants = res.grants || {};
+          this.showToast('已撤销全部权限', 'success');
+          if (reloadPluginUI) reloadPluginUI();
+          await this.loadAudit();
+        } else {
+          this.showToast((res && res.error) || '撤销失败', 'error');
+        }
+      } finally {
+        this.policyBusy = '';
+      }
+    },
+    async clearAudit() {
+      try {
+        const res = await bridge.invoke('plugin_audit_clear');
+        if (res && res.ok) {
+          this.auditRows = [];
+          this.showToast('审计日志已清空', 'success');
+        }
+      } catch (e) {}
+    },
+    formatAuditTime(ts) {
+      if (!ts) return '';
+      try {
+        return new Date(ts).toLocaleString('zh-CN', { hour12: false });
+      } catch (e) {
+        return '';
+      }
     },
     openDocs() {
       const url = 'https://doujie081231.github.io/verseplugin-docs/';
@@ -137,7 +275,7 @@ const PagePlugins = {
         this.showToast(e && e.message ? e.message : String(e), 'error');
       } finally {
         this.busy = '';
-        this.loadMarket();
+        this.refreshCurrent();
         if (reloadPluginUI) reloadPluginUI();
       }
     },
@@ -155,7 +293,7 @@ const PagePlugins = {
         this.showToast(e && e.message ? e.message : String(e), 'error');
       } finally {
         this.busy = '';
-        this.loadMarket();
+        this.refreshCurrent();
         if (reloadPluginUI) reloadPluginUI();
       }
     },
@@ -169,7 +307,7 @@ const PagePlugins = {
   template: `
     <div class="page-header">
       <h2>插件市场</h2>
-      <p class="page-subtitle">从统一插件仓库下载扩展功能（功能 / 个性化）</p>
+      <p class="page-subtitle">官方精选与 GitHub 社区插件，作者建仓并添加 topic 即可被搜到</p>
     </div>
 
     <div class="plugins-toolbar">
@@ -178,7 +316,15 @@ const PagePlugins = {
           <input type="text" v-model="keyword" placeholder="搜索插件..." class="search-input">
         </div>
         <VButton variant="secondary" size="sm" @click="openDocs">开发文档</VButton>
-        <VButton variant="secondary" size="sm" @click="loadMarket">刷新市场</VButton>
+        <VButton variant="secondary" size="sm" @click="refreshCurrent">刷新市场</VButton>
+      </div>
+      <div class="plugins-source-row">
+        <span class="plugins-source-label">来源</span>
+        <button class="plugins-tab" :class="{ active: source === 'official' }" @click="setSource('official')">官方精选</button>
+        <button class="plugins-tab" :class="{ active: source === 'github' }" @click="setSource('github')">GitHub 社区</button>
+        <button class="plugins-policy-open" :class="{ active: policyOpen }" @click="togglePolicyView">
+          {{ policyOpen ? '返回插件列表' : '权限管理' }}
+        </button>
       </div>
       <div class="plugins-tabs">
         <button
@@ -192,21 +338,25 @@ const PagePlugins = {
       </div>
     </div>
 
-    <div v-if="loading" class="plugins-state">
+    <template v-if="!policyOpen">
+    <div v-if="currentLoading" class="plugins-state">
       <div class="loading-spinner"><div class="spinner"></div></div>
-      <p class="plugins-state-text">正在加载插件市场...</p>
+      <p class="plugins-state-text">正在加载{{ source === 'github' ? ' GitHub 社区插件' : '插件市场' }}...</p>
     </div>
 
-    <div v-else-if="error" class="plugins-state">
+    <div v-else-if="currentError" class="plugins-state">
       <div class="plugins-error-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       </div>
-      <p class="plugins-state-text">{{ error }}</p>
-      <VButton variant="accent" size="sm" @click="loadMarket">重试</VButton>
+      <p class="plugins-state-text">{{ currentError }}</p>
+      <VButton variant="accent" size="sm" @click="refreshCurrent">重试</VButton>
     </div>
 
     <div v-else-if="!filtered.length" class="plugins-state">
-      <p class="plugins-state-text">暂无匹配的插件</p>
+      <p v-if="source === 'github' && !githubPlugins.length" class="plugins-state-text">
+        还没有社区插件。作者在 GitHub 仓库添加 versepc-plugin topic 并放好 plugin.json 后会自动出现在这里。
+      </p>
+      <p v-else class="plugins-state-text">暂无匹配的插件</p>
     </div>
 
     <div v-else class="plugins-grid">
@@ -220,8 +370,10 @@ const PagePlugins = {
           <span class="plugin-cat">{{ catName(p.category) }}</span>
           <div class="plugin-description">{{ p.description || '' }}</div>
           <div class="plugin-meta">
+            <span v-if="p.source === 'github'" class="plugin-source-tag">GitHub</span>
             <span class="plugin-version">v{{ p.version }}</span>
             <span v-if="p.author" class="plugin-author">{{ p.author }}</span>
+            <span v-if="p.source === 'github' && p.stars" class="plugin-stars">★ {{ p.stars }}</span>
             <span v-if="p.isInstalled" class="plugin-installed-tag">已安装 v{{ p.installedVersion }}</span>
           </div>
         </div>
@@ -233,6 +385,61 @@ const PagePlugins = {
           <VButton v-else variant="accent" size="sm" class="flex-1" :disabled="busy === p.id" @click="install(p)">
             {{ busy === p.id ? '安装中...' : '安装' }}
           </VButton>
+        </div>
+      </div>
+    </div>
+    </template>
+
+    <div v-else class="plugins-policy">
+      <div class="policy-toolbar">
+        <span class="policy-title">权限管理 · 已安装 {{ policies.length }} 个插件</span>
+        <VButton variant="secondary" size="sm" @click="loadPolicyData">刷新</VButton>
+        <VButton variant="secondary" size="sm" @click="clearAudit">清空审计</VButton>
+      </div>
+
+      <div v-if="!policies.length" class="plugins-state">
+        <p class="plugins-state-text">还没有安装插件</p>
+      </div>
+
+      <div v-else class="policy-list">
+        <div class="policy-card" v-for="p in policies" :key="p.id">
+          <div class="policy-head">
+            <div class="policy-ident">
+              <div class="policy-name">{{ p.name || p.id }}</div>
+              <div class="policy-meta">{{ p.id }} · v{{ p.version }}</div>
+            </div>
+            <VButton variant="secondary" size="sm" :disabled="policyBusy === p.id + ':reset'" @click="resetPolicy(p)">全部撤销</VButton>
+          </div>
+          <div class="policy-grants">
+            <button
+              v-for="key in grantKeys"
+              :key="key"
+              type="button"
+              class="policy-grant"
+              :class="{ on: p.grants && p.grants[key], disabled: !canGrant(p, key) }"
+              :disabled="policyBusy === p.id + ':' + key || !canGrant(p, key)"
+              @click="toggleGrant(p, key)">
+              <span>{{ grantLabel(key) }}</span>
+              <em>{{ p.grants && p.grants[key] ? '已允许' : '未允许' }}</em>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-audit">
+        <div class="policy-audit-head">
+          <h4>最近操作</h4>
+          <span class="policy-audit-count">{{ auditRows.length }} 条</span>
+        </div>
+        <div v-if="!auditRows.length" class="policy-empty">暂无审计记录</div>
+        <div v-else class="policy-audit-list">
+          <div v-for="(r, idx) in auditRows" :key="idx" class="policy-audit-row" :class="{ denied: !r.allowed }">
+            <span class="policy-time">{{ formatAuditTime(r.at) }}</span>
+            <span class="policy-plugin">{{ r.pluginId }}</span>
+            <span class="policy-action">{{ r.action }}</span>
+            <span class="policy-target" :title="r.target">{{ r.target }}</span>
+            <span class="policy-result">{{ r.allowed ? '允许' : '拒绝' }}</span>
+          </div>
         </div>
       </div>
     </div>

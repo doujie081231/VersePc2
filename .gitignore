@@ -33,6 +33,12 @@ scripts/_androidwork/
 frontend-dist/
 frontend-tauri/
 
+# 本地发布构建产物目录（release profile target）
+.verse-release-target/
+
+# 页面重设计稿（仅本地交付物，不入库）
+rust-page-redesign/
+
 # Playwright
 test-results/
 playwright-report/

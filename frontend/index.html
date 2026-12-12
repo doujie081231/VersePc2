@@ -121,7 +121,7 @@
     </div>
 
     <div id="splash-version" style="position:absolute;bottom:20px;right:25px;font-size:10px;letter-spacing:0.1em;">
-      v1.3.3
+      v2.0.0
     </div>
   </div>
 
@@ -352,49 +352,61 @@
 
         <div id="page-rust" class="page">
           <style>
-            .rust-page { padding: 24px 28px; max-width: 860px; }
-            .rust-title { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
-            .rust-sub { margin: 0 0 16px; font-size: 12px; opacity: .68; line-height: 1.7; }
-            .rust-card { border: 1px solid rgba(127,127,127,.28); border-radius: 12px; padding: 14px 16px; background: rgba(127,127,127,.06); }
-            .rust-head { display: flex; align-items: center; gap: 12px; }
-            .rust-icon { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 17px; background: #2f80ed; color: #fff; }
-            .rust-meta { flex: 1; min-width: 0; }
-            .rust-name { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+            .rust-page { padding: 26px 30px 32px; max-width: 980px; }
+            .rust-head { margin: 0 0 18px; max-width: 760px; }
+            .rust-title { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+            .rust-sub { margin: 8px 0 0; font-size: 12px; opacity: .66; line-height: 1.75; }
+            .rust-card { border: 1px solid rgba(127,127,127,.24); border-radius: 16px; padding: 20px; background: rgba(127,127,127,.05); }
+            .rust-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+            .rust-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 19px; background: #2f80ed; color: #fff; flex: none; }
+            .rust-meta { flex: 1 1 220px; min-width: 0; }
+            .rust-name { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+            .rust-ver { font-size: 12px; font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
             .rust-badge { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(47,128,237,.18); color: #2f80ed; border: 1px solid rgba(47,128,237,.45); }
-            .rust-detail { margin-top: 3px; font-size: 11.5px; opacity: .62; }
-            .rust-bar { height: 4px; border-radius: 2px; background: rgba(127,127,127,.22); margin: 12px 0 4px; overflow: hidden; }
-            .rust-bar i { display: block; height: 100%; width: 0; background: #2f80ed; transition: width .2s ease; }
-            .rust-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-            .rust-btn { padding: 7px 14px; font-size: 12.5px; border-radius: 8px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; cursor: pointer; }
+            .rust-detail { margin-top: 6px; font-size: 12px; opacity: .64; line-height: 1.6; }
+            .rust-btn { height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 9px; border: 1px solid rgba(127,127,127,.32); background: transparent; color: inherit; cursor: pointer; }
             .rust-btn:disabled { opacity: .4; cursor: not-allowed; }
-            .rust-btn-primary { background: #2f80ed; border-color: #2f80ed; color: #fff; min-width: 104px; }
-            .rust-btn-ghost { border-color: transparent; text-decoration: underline; }
-            .rust-log { margin: 12px 0 0; padding: 10px 12px; max-height: 190px; overflow: auto; font-size: 11px; line-height: 1.55; border-radius: 8px; background: rgba(0,0,0,.24); border: 1px solid rgba(127,127,127,.2); white-space: pre-wrap; word-break: break-all; }
-            .rust-log:empty { display: none; }
-            .rust-signin { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(47,128,237,.45); background: rgba(47,128,237,.08); }
-            .rust-signin-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+            .rust-btn-primary { height: 38px; padding: 0 18px; min-width: 132px; border-radius: 10px; background: #2f80ed; border-color: #2f80ed; color: #fff; font-weight: 600; }
+            .rust-btn-ghost { border-color: transparent; opacity: .72; }
+            .rust-btn-ghost:hover { opacity: 1; text-decoration: underline; }
+            .rust-progress { margin-top: 18px; }
+            .rust-bar { height: 6px; border-radius: 999px; background: rgba(127,127,127,.22); overflow: hidden; }
+            .rust-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: #2f80ed; transition: width .2s ease; }
+            .rust-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(127,127,127,.18); }
+            .rust-spacer { flex: 1; }
+            .rust-signin { margin-top: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(47,128,237,.4); background: rgba(47,128,237,.07); }
+            .rust-signin-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
             .rust-signin-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
             .rust-signin-label { font-size: 12px; opacity: .7; }
-            .rust-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: 3px; color: #2f80ed; background: rgba(47,128,237,.12); padding: 3px 10px; border-radius: 6px; }
-            .rust-signin-tip { margin-top: 8px; font-size: 11.5px; line-height: 1.6; opacity: .7; }
+            .rust-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: 3px; color: #2f80ed; background: rgba(47,128,237,.12); padding: 4px 12px; border-radius: 8px; }
+            .rust-signin-tip { margin-top: 10px; font-size: 11.5px; line-height: 1.7; opacity: .7; }
+            .rust-log { margin: 16px 0 0; padding: 12px 14px; max-height: 200px; overflow: auto; font-size: 11px; line-height: 1.6; border-radius: 10px; background: rgba(0,0,0,.24); border: 1px solid rgba(127,127,127,.2); white-space: pre-wrap; word-break: break-all; }
+            .rust-log:empty { display: none; }
+            @media (max-width: 760px) {
+              .rust-page { padding: 20px; }
+              .rust-hero .rust-btn-primary { width: 100%; }
+            }
           </style>
           <div class="rust-page">
-            <h2 class="rust-title">Rust 版 · Minecraft 26.3</h2>
-            <p class="rust-sub">Horizon 是社区用 Rust 从零重写的 Minecraft Java 26.3（非官方，与 Mojang/微软无关）。和手机端一致：运行时收进本启动器，安装版本、准备资源、启动游戏都在这里完成，不会再打开另一个启动器窗口。</p>
+            <div class="rust-head">
+              <h2 class="rust-title">Rust 版 · Minecraft 26.3</h2>
+              <p class="rust-sub">Horizon 是社区用 Rust 从零重写的 Minecraft Java 26.3（非官方，与 Mojang/微软无关）。和手机端一致：运行时收进本启动器，安装版本、准备资源、启动游戏都在这里完成，不会再打开另一个启动器窗口。</p>
+            </div>
             <div class="rust-card">
-              <div class="rust-head">
+              <div class="rust-hero">
                 <div class="rust-icon">R</div>
                 <div class="rust-meta">
-                  <div class="rust-name">26.3 <em class="rust-badge">Rust</em></div>
+                  <div class="rust-name">Horizon <span class="rust-ver">26.3</span> <em class="rust-badge">Rust</em></div>
                   <div class="rust-detail" id="rust-detail">检测中…</div>
                 </div>
                 <button id="rust-primary" class="rust-btn rust-btn-primary" disabled>检测中</button>
               </div>
-              <div class="rust-bar"><i id="rust-bar-fill"></i></div>
+              <div class="rust-progress"><div class="rust-bar"><i id="rust-bar-fill"></i></div></div>
               <div class="rust-actions">
                 <button id="rust-signin" class="rust-btn">登录 Microsoft</button>
                 <button id="rust-prepare" class="rust-btn">准备资源</button>
                 <button id="rust-stop" class="rust-btn" disabled>停止游戏</button>
+                <span class="rust-spacer"></span>
                 <button id="rust-site" class="rust-btn rust-btn-ghost">官网</button>
               </div>
               <div id="rust-signin-panel" class="rust-signin" hidden>
@@ -625,10 +637,6 @@
       </div>
     </div>
 
-    <div id="dl-fab" class="dl-fab" style="display:none" data-action="navigateToPage" data-args='["downloads"]'>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span class="dl-fab-badge" id="dl-fab-badge" style="display:none">0</span>
-    </div>
     <div id="toast-container" class="toast-container"></div>
   </div>
 

@@ -70,6 +70,7 @@ pub async fn plugin_process_exec(
 ) -> Value {
     // 授权以宿主侧 .grants.json 为准：插件自己改 plugin.json 声明 exec 不再生效
     if !plugins::can_native_exec(&plugin_id) {
+        crate::plugin_policy::record_audit(&plugin_id, "native_exec", &exe, false, "未授权");
         return err(403, &format!("插件 {} 未获得 native:exec 授权", plugin_id));
     }
     if exe.trim().is_empty() {
@@ -132,6 +133,7 @@ pub async fn plugin_process_exec(
     };
 
     let pid = child.id().unwrap_or(0);
+    crate::plugin_policy::record_audit(&plugin_id, "native_exec", &exe, true, &format!("pid={pid}"));
     {
         let mut g = PLUGIN_PROCS.lock().unwrap();
         if let Some(map) = g.as_mut() {

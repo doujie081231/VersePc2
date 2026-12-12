@@ -185,3 +185,226 @@
   gap: 8px;
   width: 100%;
 }
+
+/* 插件来源切换：官方精选 / GitHub 社区 */
+.plugins-source-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plugins-source-label {
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.plugins-source-row .plugins-tab {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.plugins-source-row .plugins-tab.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+
+.plugin-source-tag {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+.plugin-stars {
+  color: var(--text-muted);
+}
+
+/* ===== 插件权限管理 ===== */
+
+.plugins-policy-open {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+
+.plugins-policy-open:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.plugins-policy-open.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+
+.plugins-policy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 24px 24px;
+}
+
+.policy-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.policy-title {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.policy-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.policy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.policy-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.policy-meta {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.policy-grants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.policy-grant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.policy-grant em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.policy-grant.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary));
+  color: var(--text-primary);
+}
+
+.policy-grant.on em {
+  color: var(--accent-ink);
+}
+
+.policy-grant.disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.policy-audit {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.policy-audit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.policy-audit-head h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.policy-audit-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.policy-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.policy-audit-row {
+  display: grid;
+  grid-template-columns: 130px 1fr 120px 1.4fr 50px;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bg-tertiary);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.policy-audit-row.denied {
+  color: var(--red, #f87171);
+}
+
+.policy-time {
+  color: var(--text-muted);
+}
+
+.policy-target {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.policy-result {
+  text-align: right;
+}
+
+.policy-empty {
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}

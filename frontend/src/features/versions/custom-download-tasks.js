@@ -17,6 +17,40 @@ const dlManager = {
     tasks: new Map(),
     order: [],
     _searchQuery: '',
+    _listeners: new Set(),
+    /** 订阅任务快照（全局下载浮窗用），返回取消函数 */
+    subscribe(fn) {
+        if (typeof fn !== 'function') return () => {};
+        this._listeners.add(fn);
+        try { fn(this.snapshot()); } catch (e) {}
+        return () => this._listeners.delete(fn);
+    },
+    snapshot() {
+        return this.order.map((id) => {
+            const t = this.tasks.get(id);
+            if (!t) return null;
+            return {
+                id: t.id,
+                name: t.name,
+                type: t.type,
+                status: t.status,
+                progress: t.progress || 0,
+                speed: t.speed || 0,
+                downloaded: t.downloaded || 0,
+                total: t.total || 0,
+                message: t.message || '',
+                currentFile: t.currentFile || '',
+                files: t.files || [],
+                stageHistory: t.stageHistory || [],
+            };
+        }).filter(Boolean);
+    },
+    _emit() {
+        const snap = this.snapshot();
+        this._listeners.forEach((fn) => {
+            try { fn(snap); } catch (e) { console.error('[dl] listener', e); }
+        });
+    },
     applySearch(q) {
         this._searchQuery = (q || '').trim().toLowerCase();
         this.render();
@@ -27,6 +61,7 @@ const dlManager = {
         this.order.push(id);
         this.updateFab();
         this.render();
+        this._emit();
         // 同步到 V 岛（如果开启）
         if (window.DynamicIsland && typeof window.DynamicIsland.isEnabled === 'function' && window.DynamicIsland.isEnabled()) {
             try { window.DynamicIsland.show(name); } catch (e) {}
@@ -37,6 +72,7 @@ const dlManager = {
         this.order = this.order.filter(i => i !== id);
         this.updateFab();
         this.render();
+        this._emit();
         // V 岛任务在 update(status=completed/failed) 时自动移除，这里不额外处理
     },
     async cancel(id) {
@@ -63,6 +99,7 @@ const dlManager = {
         }
         this.updateFab();
         this.updateDom(id);
+        this._emit();
     },
     update(id, data) {
         const task = this.tasks.get(id);
@@ -93,6 +130,7 @@ const dlManager = {
         }
         const now = Date.now();
         const isTerminal = data.status === 'completed' || data.status === 'failed';
+        this._emit();
         const lastUpdate = task._lastDomUpdate || 0;
         if (!isTerminal && now - lastUpdate < 200) {
             return;
