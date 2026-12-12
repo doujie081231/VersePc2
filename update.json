@@ -1,34 +1,14 @@
 {
-  "version": "1.9.8",
-  "releaseName": "v1.9.8",
-  "releaseDate": "2026-12-06",
-  "releaseNotes": "VersePC2 v1.9.8\n\n修复：\n- 同时下载主模组与前置时，下载进度可能停在某个百分比不再更新\n- 「文件名格式」设置不生效，下载后仍使用原始文件名；现支持 [译名] 文件名 / 原文件名 / [译名] 文件名 [加载器]\n- 已安装的前置（如钠）在安装其他模组时会被重复下载\n- 个性化新增「页面贴边渐隐」开关，可关闭页面顶部/底部的渐隐效果\n- Linux 下设置页部分下拉框白底白字、文字看不清的问题",
+  "version": "2.0.0",
+  "releaseName": "v2.0.0",
+  "releaseDate": "2026-12-12",
+  "releaseNotes": "VersePC2 v2.0.0\n\n新增：\n- 插件权限中心：可视化查看与调整插件授权，存储、网络、通知、打开外链可单独开关，并记录授权与调用审计\n- 下载管理改为全局浮窗：平时是底部进度胶囊，点击展开为可拖动的小窗；任务卡可展开查看文件级详细进度\n- 插件页支持从 GitHub 来源安装插件\n\n改进：\n- Rust 版页面重新布局：标题、版本信息、主行动、进度与日志分区，窄窗口下自动收缩\n- Rust 版（Horizon）运行时下载增加镜像兜底：上游仓库下线时改用官方下载站，并兼容新的资源目录与 HORIZON_LAUNCHER_HOME\n- 启动画面版本号与安装包版本同步",
   "files": {
     "win-x64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.8/VersePC2.exe",
-      "size": 93286400,
-      "sha256": "ef153e5b64db280359992674341043b280978d722fcf5ec8f11e8e5118881c2a"
-    },
-    "win-arm64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v1.9.8/VersePC2-arm64.exe",
-      "size": 91094528,
-      "sha256": "6cb0a6f4144895ce1e911f98fe25f4942ab7e76df6e310e4019c18ae06d7c9eb"
-    },
-    "linux-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.8/VersePC2-linux-x86_64",
-      "size": 90164320,
-      "sha256": "64992423fdec07ddeec686d36782138bf7c3dbae77ba42c4ec8443eafc82d63a"
-    },
-    "macos-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.8/VersePC2-macos-x86_64.zip",
-      "size": 81538657,
-      "sha256": "9003cb3e79961cd35932d681a0d197c6517319bc4c098cd8cb803c97550667c6"
-    },
-    "macos-aarch64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v1.9.8/VersePC2-macos-aarch64.zip",
-      "size": 81122411,
-      "sha256": "98fe297be2a810073c3d2cd8e61c5cd23efc6a97c77cc6dfd2bbaf6962c93b35"
+      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v2.0.0/VersePC2.exe",
+      "size": 93505024,
+      "sha256": "d2200214f090fb5bca5ca154dd4757a795455bc3227d79abde5870ff9caf58da"
     }
   },
-  "signature": "FUOZXL6cljhe8MPkft2nARbjDN+mZciu8zGXzgSJYIR8pOVhjNk4tpHeuHox7IzRO51QbEfsBrnNS9gN/QqkBA=="
+  "signature": "dXpEZtER6+7Ke3cFNyFGX2O0e2cvDrVReg9KkVnqJybYWv+V+UwckgP1GkApxoG4Lcjwiazw6mxlthY1ky8RDQ=="
 }
