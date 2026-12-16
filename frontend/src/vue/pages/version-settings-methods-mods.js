@@ -18,7 +18,13 @@ export const modMethods = {
       try {
         const mods = await API.getVersionMods(this.versionId);
         this.mods = (mods && Array.isArray(mods)) ? mods : [];
-        this.mods.forEach(m => { m.iconHtml = (m.icon && !String(m.icon).startsWith('/api/')) ? m.icon : ''; m.iconDataUrl = ''; });
+        this.mods.forEach(m => {
+          m.iconHtml = (m.icon && !String(m.icon).startsWith('/api/')) ? m.icon : '';
+          m.iconDataUrl = '';
+          // /api/mod-icon?hash=... 形式的 JAR 内图标需要通过接口取回 dataUrl；
+          // 之前只定义了 loadIcon 却从未调用，导致版本设置模组页图标一直空白。
+          this.loadIcon(m);
+        });
         this.modsLoaded = true;
       } catch (e) {
         console.error('[ModMgr] Load error:', e);

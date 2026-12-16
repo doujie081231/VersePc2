@@ -1,4 +1,4 @@
-﻿// loader.rs — 由 curseforge.rs 拆分
+// loader.rs — 由 curseforge.rs 拆分
 #![allow(unused_imports)]
 
 // 加载器安装与版本 JSON 构造
@@ -43,11 +43,18 @@ pub(crate) async fn install_loader(
                 false
             };
             if need_install {
+                // 上报 Forge 安装器内部进度（20~34% 区间），避免界面停在 20% 像卡死
+                let app_cb = _app.clone();
+                let progress: crate::modloaders::shared::LoaderProgress =
+                    std::sync::Arc::new(move |pct: u32, msg: &str| {
+                        let mapped = 20 + (pct.min(100) as u64 * 14 / 100) as u32;
+                        crate::modpack::emit_progress(&app_cb, mapped, msg, "loader-install");
+                    });
                 let r = crate::modloaders::forge::install_forge(
                     mc_version,
                     forge_ver,
                     Some(&target_id),
-                    None,
+                    Some(&progress),
                 )
                 .await;
                 if !r.get("success").and_then(|v| v.as_bool()).unwrap_or(false) {
@@ -73,11 +80,17 @@ pub(crate) async fn install_loader(
                 false
             };
             if need_install {
+                let app_cb = _app.clone();
+                let progress: crate::modloaders::shared::LoaderProgress =
+                    std::sync::Arc::new(move |pct: u32, msg: &str| {
+                        let mapped = 20 + (pct.min(100) as u64 * 14 / 100) as u32;
+                        crate::modpack::emit_progress(&app_cb, mapped, msg, "loader-install");
+                    });
                 let r = crate::modloaders::neoforge::install_neoforge(
                     mc_version,
                     neoforge_ver,
                     Some(&target_id),
-                    None,
+                    Some(&progress),
                 )
                 .await;
                 if !r.get("success").and_then(|v| v.as_bool()).unwrap_or(false) {

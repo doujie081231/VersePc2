@@ -227,6 +227,10 @@ function renderDepsList(depArray, resolved, versionInfo, hasVersionFilter, curre
       if (m.id === d.projectId) return true;
       const mProject = String(m.projectId || m.slug || '').toLowerCase();
       if (mProject && mProject === d.projectId.toLowerCase()) return true;
+      const slug = (info.slug || '').toLowerCase();
+      // 本地 jar 解析出的 projectId 是模组内部 ID（如 sodium），
+      // 依赖项 projectId 是 Modrinth 项目 ID，需要额外按 slug 对上
+      if (mProject && slug && mProject === slug) return true;
       const fn = (m.fileName || m.filename || '').toLowerCase();
       if (!fn) return false;
       const pid = d.projectId.toLowerCase();
@@ -234,7 +238,6 @@ function renderDepsList(depArray, resolved, versionInfo, hasVersionFilter, curre
       // 后端解析出的兼容文件与本地文件完全一致，视为已安装
       const depFileName = (vInfo?.fileName || '').toLowerCase();
       if (depFileName && fn === depFileName) return true;
-      const slug = (info.slug || '').toLowerCase();
       if (slug && fn.includes(slug)) return true;
       return false;
     });
@@ -372,13 +375,16 @@ async function downloadAllDeps() {
       seen.add(dep.projectId);
       const depFileName = (dep.compatibleVersion.fileName || '').toLowerCase();
       const depBaseName = depFileName.replace(/\.jar$/i, '').replace(/[-_](v?\d[\w.\-]*)$/i, '');
+      const depSlug = String(dep.slug || '').toLowerCase();
       const alreadyInstalled = installedMods.some(m => {
         if (m.id === dep.projectId) return true;
         const mProject = String(m.projectId || m.slug || '').toLowerCase();
         if (mProject && mProject === dep.projectId.toLowerCase()) return true;
+        if (mProject && depSlug && mProject === depSlug) return true;
         const fn = (m.fileName || m.filename || '').toLowerCase();
         if (!fn) return false;
         if (fn.includes(dep.projectId.toLowerCase())) return true;
+        if (depSlug && fn.includes(depSlug)) return true;
         if (depFileName && fn === depFileName) return true;
         if (depBaseName.length >= 3) {
           const mBase = fn.replace(/\.jar\.disabled$/i, '').replace(/\.jar$/i, '').replace(/[-_](v?\d[\w.\-]*)$/i, '');

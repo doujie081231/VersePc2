@@ -433,7 +433,10 @@ pub async fn handle(method: &str, path: &str, params: &Option<Value>, body: &Opt
                 return Some(ApiResult::err(400, "Missing versionId"));
             }
 
-            let is_external = is_external_version(version_id);
+            // 外部版本必须先按 external-folders.json 定位到真实目录，
+            // 否则「打开文件夹」会错误打开启动器内部 data/versions/<id>
+            let external_dir = resolve_external_version_dir(version_id).map(PathBuf::from);
+            let is_external = external_dir.is_some();
             let clean_id = if is_external {
                 version_id.split(" [外部").next().unwrap_or(version_id).to_string()
             } else {
@@ -445,11 +448,24 @@ pub async fn handle(method: &str, path: &str, params: &Option<Value>, body: &Opt
             eprintln!("[open-folder] data_dir = {}", data_dir.display());
             let versions_dir = data_dir.join("versions");
             eprintln!("[open-folder] versions_dir = {}", versions_dir.display());
-            let version_dir = versions_dir.join(storage::sanitize_version_id(&clean_id));
+            let version_dir = external_dir
+                .clone()
+                .unwrap_or_else(|| versions_dir.join(storage::sanitize_version_id(&clean_id)));
             eprintln!("[open-folder] version_dir = {} (exists={})", version_dir.display(), version_dir.exists());
 
             let game_root = if is_external {
-                version_dir.clone()
+                let settings = storage::load_settings();
+                // 与启动参数/PCL 的路径保持一致：外部版本同样走版本隔离与外部目录解析
+                let gr = crate::launch::args_builder::resolve_game_dir(
+                    &clean_id,
+                    None,
+                    external_dir.as_deref(),
+                    &settings,
+                    &versions_dir,
+                    &data_dir,
+                );
+                eprintln!("[open-folder] resolve_game_dir external -> game_root = {}", gr.display());
+                gr
             } else {
                 let settings = storage::load_settings();
                 let gr = crate::launch::args_builder::resolve_game_dir(

@@ -1,4 +1,4 @@
-﻿// modpack/mrpack_native/loader.rs — 整合包加载器安装
+// modpack/mrpack_native/loader.rs — 整合包加载器安装
 
 use tauri::AppHandle;
 
@@ -28,11 +28,19 @@ pub(crate) async fn install_loader(
         };
         if need_install {
             emit_progress(app, 20, "正在安装Forge...", "loader-install");
+            // 把 Forge 安装器内部进度（下载安装器/支持库/运行安装器/合并版本）
+            // 映射到整合包整体 20~34% 区间，避免界面长时间停在 20% 像卡死
+            let app_cb = app.clone();
+            let progress: crate::modloaders::shared::LoaderProgress =
+                std::sync::Arc::new(move |pct: u32, msg: &str| {
+                    let mapped = 20 + (pct.min(100) as u64 * 14 / 100) as u32;
+                    crate::modpack::emit_progress(&app_cb, mapped, msg, "loader-install");
+                });
             let r = crate::modloaders::forge::install_forge(
                 mc_version,
                 forge_ver,
                 Some(&target_id),
-                None,
+                Some(&progress),
             )
             .await;
             if !r.get("success").and_then(|v| v.as_bool()).unwrap_or(false) {
@@ -58,11 +66,17 @@ pub(crate) async fn install_loader(
         };
         if need_install {
             emit_progress(app, 20, "正在安装NeoForge...", "loader-install");
+            let app_cb = app.clone();
+            let progress: crate::modloaders::shared::LoaderProgress =
+                std::sync::Arc::new(move |pct: u32, msg: &str| {
+                    let mapped = 20 + (pct.min(100) as u64 * 14 / 100) as u32;
+                    crate::modpack::emit_progress(&app_cb, mapped, msg, "loader-install");
+                });
             let r = crate::modloaders::neoforge::install_neoforge(
                 mc_version,
                 neoforge_ver,
                 Some(&target_id),
-                None,
+                Some(&progress),
             )
             .await;
             if !r.get("success").and_then(|v| v.as_bool()).unwrap_or(false) {

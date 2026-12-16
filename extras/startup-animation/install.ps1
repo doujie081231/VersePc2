@@ -15,10 +15,20 @@ $running = @(Get-Process -Name 'VersePC2','VersePC2.app' -ErrorAction SilentlyCo
 if ($running.Count) { throw 'Exit VersePC2 completely before installing.' }
 
 $update = Test-Path -LiteralPath $recordPath
+$existing = $null
+$launcherChanged = $false
 if ($update) {
   $existing = Get-Content -LiteralPath $recordPath -Raw | ConvertFrom-Json
-  if ((Get-FileHash -LiteralPath $entry -Algorithm SHA256).Hash -ne $existing.launcherSha256) { throw 'The installed launcher changed; refusing to replace it.' }
-  if (-not (Test-Path -LiteralPath $payload)) { throw 'The original VersePC2.app.exe payload is missing.' }
+  $entryHash = (Get-FileHash -LiteralPath $entry -Algorithm SHA256).Hash
+  if ($entryHash -ne $existing.launcherSha256) {
+    # 新版本构建（如 build-portable）会把 VersePC2.exe 覆盖成新的主程序，
+    # 旧外壳已经被替换掉：把当前新的主程序当作新 payload 接管，而不是直接拒绝。
+    $entryInfo = Get-Item -LiteralPath $entry
+    if ($entryInfo.Length -lt 1MB) { throw 'The installed launcher changed and does not look like a full application build; refusing to replace it.' }
+    $launcherChanged = $true
+  } elseif (-not (Test-Path -LiteralPath $payload)) {
+    throw 'The original VersePC2.app.exe payload is missing.'
+  }
 } elseif (Test-Path -LiteralPath $payload) {
   throw 'VersePC2.app.exe already exists but there is no installation record; inspect the app before continuing.'
 }
@@ -26,7 +36,11 @@ if ($update) {
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backup = Join-Path $support ('before-startup-animation-'+$stamp)
 New-Item -ItemType Directory -Path $backup -Force | Out-Null
-$originalHash = if ($update) { $existing.originalSha256 } else { (Get-FileHash -LiteralPath $entry -Algorithm SHA256).Hash }
+$originalHash = if ($update -and -not $launcherChanged) {
+  $existing.originalSha256
+} else {
+  (Get-FileHash -LiteralPath $entry -Algorithm SHA256).Hash
+}
 $previousLauncherHash = if ($update) { $existing.launcherSha256 } else { $null }
 $pluginBackup = $null
 if (Test-Path -LiteralPath $plugin) {
@@ -41,10 +55,16 @@ if ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -ne $launcherHash
 if (-not $update) {
   Copy-Item -LiteralPath $entry -Destination (Join-Path $backup 'VersePC2.original.exe')
   Move-Item -LiteralPath $entry -Destination $payload
+} elseif ($launcherChanged) {
+  # 新主程序即为当前 entry：旧 payload 留档后替换为新主程序
+  if (Test-Path -LiteralPath $payload) {
+    Move-Item -LiteralPath $payload -Destination (Join-Path $backup 'VersePC2.previous.app.exe') -Force
+  }
+  Move-Item -LiteralPath $entry -Destination $payload
 }
 try { Move-Item -LiteralPath $staged -Destination $entry }
 catch {
-  if (-not $update -and (Test-Path -LiteralPath $payload)) { Move-Item -LiteralPath $payload -Destination $entry }
+  if ((-not $update -or $launcherChanged) -and (Test-Path -LiteralPath $payload)) { Move-Item -LiteralPath $payload -Destination $entry }
   throw
 }
 

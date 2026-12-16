@@ -11,7 +11,8 @@
 //   GET  /api/launch/diagnose     诊断启动配置（占位）
 //
 // 简化策略（保持架构合理）：
-//   - 微软 Token 刷新、Forge 修复链等复杂子流程未迁移，先返回失败提示
+//   - 微软账号启动前自动检查 tokenExpiresAt，过期时用 refreshToken 刷新并写回账号文件
+//   - Forge 修复链等复杂子流程未迁移，先返回失败提示
 //   - 下载会话机制简化：POST /api/launch/download-deps 同步下载所有缺失文件，
 //     进度通过 'launch-download-progress' 事件推送，前端可监听
 //   - GET /api/launch/session-status 保留占位，前端改为监听事件
@@ -372,6 +373,19 @@ async fn handle_launch(app: &AppHandle, body: &Option<Value>) -> ApiResult {
         }));
     }
 
+    // 启动前检查微软账号令牌：已过期或 5 分钟内将过期时自动用 refreshToken 刷新，
+    // 并写回 accounts.json（与 PCL2 启动前自动刷新一致）。
+    let account = match ensure_fresh_account(account).await {
+        Ok(a) => a,
+        Err((msg, need_relogin)) => {
+            return ApiResult::ok(json!({
+                "success": false,
+                "error": msg,
+                "needRelogin": need_relogin
+            }));
+        }
+    };
+
     // 调用 do_launch 启动游戏
     match launch::do_launch(
         app.clone(),
@@ -410,6 +424,71 @@ async fn handle_launch(app: &AppHandle, body: &Option<Value>) -> ApiResult {
 }
 
 // ============== 辅助函数 ==============
+
+/// 启动前确保微软账号令牌可用。
+/// tokenExpiresAt 距当前不足 5 分钟（或缺失/已过期）时，用保存的 refreshToken 走完整
+/// OAuth → XBL/XSTS → Minecraft 链路刷新，并写回 accounts.json。
+async fn ensure_fresh_account(account: Value) -> Result<Value, (String, bool)> {
+    if utils::get_str(&account, "type") != "microsoft" {
+        return Ok(account);
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let expires_at = account
+        .get("tokenExpiresAt")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    if expires_at > 0 && expires_at > now + 5 * 60 * 1000 {
+        return Ok(account);
+    }
+
+    let encrypted_refresh = utils::get_str(&account, "refreshToken");
+    if encrypted_refresh.is_empty() {
+        return Err((
+            "微软账号登录状态已失效，请重新登录后再启动游戏。".to_string(),
+            true,
+        ));
+    }
+    let refresh_token = crate::auth::token::decrypt_account_token(&encrypted_refresh);
+    if refresh_token.is_empty() || refresh_token.starts_with("enc:") {
+        return Err((
+            "微软账号令牌解密失败，请重新登录后再启动游戏。".to_string(),
+            true,
+        ));
+    }
+
+    let client = crate::auth::create_http_client();
+    match crate::auth::refresh_login(&client, &refresh_token).await {
+        Ok(auth_result) => {
+            let account_id = utils::get_str(&account, "id");
+            let updated = crate::auth::auth_result_to_account(&auth_result, account_id.clone());
+            let mut accounts = storage::load_accounts();
+            if let Some(arr) = accounts.as_array_mut() {
+                if let Some(idx) = arr
+                    .iter()
+                    .position(|a| utils::get_str(a, "id") == account_id)
+                {
+                    arr[idx] = updated.clone();
+                } else {
+                    arr.push(updated.clone());
+                }
+            }
+            storage::save_accounts(&accounts);
+            Ok(updated)
+        }
+        Err(e) => {
+            let need_relogin = e.need_relogin();
+            let msg = if need_relogin {
+                "微软账号登录已过期，请重新登录后再启动游戏。".to_string()
+            } else {
+                format!("微软账号令牌刷新失败：{}", e.message())
+            };
+            Err((msg, need_relogin))
+        }
+    }
+}
 
 /// 清理外部版本标记 "xxx [外部N]" → "xxx"
 fn clean_external_marker(version_id: &str) -> String {

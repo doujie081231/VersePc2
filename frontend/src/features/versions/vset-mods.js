@@ -7,7 +7,7 @@ import { openModDetail as openModDetail } from '../mods/mod-detail.js';
 import { navigateToPage as navigateToPage } from '../../core/navigation.js';
 import { appState as appState } from '../../core/app-state.js';
 import { registerLazyLoader } from '../../core/lazy-loaders.js';
-import { formatModNameWithChinese as formatModNameWithChinese } from '../mods/chinese-names.js';
+import { formatModNameWithChinese as formatModNameWithChinese, getModChineseName as getModChineseName } from '../mods/chinese-names.js';
 import { actionAttrs as actionAttrs, actionAttrsStop as actionAttrsStop } from '../../core/actions.js';
 import { S } from './vset-state.js';
 
@@ -99,7 +99,13 @@ async function applyAllModUpdates(overlayEl) {
   _applyingModUpdates = true;
   showToast(`正在更新 ${updates.length} 个模组...`, 'info');
   try {
-    const result = await API.applyModUpdates(versionId, updates);
+    // 更新后的文件名与首次下载保持一致：用户设置了「[译名] 文件名 [加载器]」时，
+    // 把中文译名传给后端用于生成新文件名
+    const payload = updates.map(u => ({
+      ...u,
+      displayName: getModChineseName(u.projectId || '', u.modName || '') || u.modName || ''
+    }));
+    const result = await API.applyModUpdates(versionId, payload);
     if (result.error) {
       showToast('更新失败: ' + result.error, 'error');
       return;

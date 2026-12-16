@@ -589,7 +589,15 @@ pub async fn install_neoforge(
             "[NeoForge] 检测到继承式 JSON，合并原版 {} 产出独立版本",
             game_version
         );
-        match shared::install_merged_loader(game_version, &final_version_id, &loader_json, None).await {
+        let merged_progress: Option<shared::BaseVersionProgress> = progress.map(|p| {
+            let p: shared::LoaderProgress = p.clone();
+            Box::new(move |pct: u32, msg: String| {
+                // 安装器阶段已经到 92%，合并阶段的 0~100 映射到 92~99，避免进度回跳
+                let mapped = 92 + (pct.min(100) as u64 * 7 / 100) as u32;
+                p(mapped, &msg)
+            }) as shared::BaseVersionProgress
+        });
+        match shared::install_merged_loader(game_version, &final_version_id, &loader_json, merged_progress).await {
             Ok(_) => {
                 eprintln!("[NeoForge] 合并式安装完成: {}", final_version_id);
             }

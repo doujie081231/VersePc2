@@ -328,17 +328,23 @@ function withDownloadManager(fn) {
         if (!msg) return '处理中...';
         if (msg.includes('修复') || msg.includes('repair')) return '修复损坏模组...';
         if (msg.includes('验证') || msg.includes('verify') || msg.includes('校验') || msg.includes('完整性')) return '验证整合包完整性...';
+        if (msg.includes('基础版本')) return '正在准备基础版本...';
+        if (msg.includes('安装器')) return '正在运行模组加载器安装器...';
+        if (msg.includes('支持库') || msg.includes('依赖库')) return '正在下载模组加载器支持库...';
+        if (/正在安装.*(Forge|NeoForge|Fabric|Quilt)|安装模组加载器|同步加载器/.test(msg)) return '正在安装模组加载器...';
+        if (msg.includes('客户端JAR') || msg.includes('客户端 JAR') || msg.includes('客户端文件')) return '正在下载客户端文件...';
+        if (msg.includes('游戏资源') || msg.includes('assets')) return '下载游戏资源...';
+        if (msg.includes('版本配置')) return '正在创建版本配置...';
+        if (msg.includes('解压') || msg.includes('override') || msg.includes('覆盖') || msg.includes('配置')) return '解压整合包配置...';
+        if (msg.includes('Mod 文件') || msg.includes('Mod文件') || msg.includes('模组文件')) return '下载整合包模组...';
+        if (msg.includes('下载信息')) return '获取模组下载信息...';
         if (msg.includes('download') || msg.includes('下载')) {
             if (msg.includes('资源') || msg.includes('asset') || msg.includes('JAR') || msg.includes('jar')) return '下载游戏资源...';
-            if (msg.includes('信息') || msg.includes('下载信息')) return '获取模组下载信息...';
             return '下载整合包内容...';
         }
         if (msg.includes('read') || msg.includes('读取') || msg.includes('分析')) return '分析整合包...';
         if (msg.includes('mod') || msg.includes('模组')) return '下载整合包模组...';
-        if (msg.includes('override') || msg.includes('配置') || msg.includes('覆盖') || msg.includes('解压')) return '解压整合包配置...';
         if (msg.includes('install') || msg.includes('安装')) return '安装整合包...';
-        if (msg.includes('基础版本')) return '正在准备基础版本...';
-        if (msg.includes('加载器')) return '正在安装模组加载器...';
         if (msg.includes('导入完成')) return '导入完成';
         return msg;
     }

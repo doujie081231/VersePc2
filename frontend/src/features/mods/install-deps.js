@@ -349,17 +349,27 @@ async function maybeShowPostInstallDeps(projectId, source, versionId, savePath, 
     const installedFiles = new Set(
       installedMods.map(m => (m.fileName || m.filename || '').toLowerCase()).filter(Boolean)
     );
+    const installedFileList = [...installedFiles];
     const installedIds = new Set(installedMods.map(m => m.id).filter(Boolean));
+    // 本地 jar 解析出的 projectId 是模组内部 ID（如 sodium），而 Modrinth 依赖项的
+    // projectId 是项目 ID（如 AANobbMI）；两者只能通过 slug 对上，必须同时收录。
     const installedProjects = new Set(
       installedMods
-        .map(m => String(m.projectId || m.slug || '').toLowerCase())
+        .flatMap(m => [m.projectId, m.slug])
+        .map(v => String(v || '').toLowerCase())
         .filter(Boolean)
     );
     const isInstalled = dep => {
       if (installedIds.has(dep.projectId)) return true;
-      if (installedProjects.has(String(dep.projectId || '').toLowerCase())) return true;
+      const depKeys = [dep.projectId, dep.slug]
+        .map(v => String(v || '').toLowerCase())
+        .filter(Boolean);
+      if (depKeys.some(k => installedProjects.has(k))) return true;
       const fn = (dep.compatibleVersion && dep.compatibleVersion.fileName || '').toLowerCase();
-      return !!fn && installedFiles.has(fn);
+      if (fn && installedFiles.has(fn)) return true;
+      // 下载时可能按「文件名格式」重命名（[译名] 文件名 [加载器]），
+      // 文件名与上游不一致，退化为按项目 slug / projectId 子串判断
+      return depKeys.some(k => k.length >= 3 && installedFileList.some(f => f.includes(k)));
     };
 
     const required = (requiredRes.dependencies || [])
@@ -373,6 +383,7 @@ async function maybeShowPostInstallDeps(projectId, source, versionId, savePath, 
       const hasVersion = !!(info.hasCompatibleVersion && info.versionId);
       optionalMap.set(ref.projectId, {
         projectId: ref.projectId,
+        slug: info.slug || ref.slug || '',
         title: info.title || ref.projectId,
         icon: info.icon || '',
         dependencyType: 'optional',
@@ -485,7 +496,9 @@ async function maybeShowPostInstallDeps(projectId, source, versionId, savePath, 
             opt.compatibleVersion.versionId, source, targetGame, targetLoader, opt.projectId
           );
           for (const dep of nested.dependencies || []) {
-            if (dep.compatibleVersion && !seen.has(dep.projectId)) {
+            // 可选前置的必选嵌套依赖同样要排除已安装的模组，
+            // 否则已装过钠时勾选钠·扩展会把钠再下载一遍
+            if (dep.compatibleVersion && !seen.has(dep.projectId) && !isInstalled(dep)) {
               seen.add(dep.projectId);
               list.push(dep);
             }

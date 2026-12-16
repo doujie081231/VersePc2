@@ -39,6 +39,9 @@ frontend-tauri/
 # 页面重设计稿（仅本地交付物，不入库）
 rust-page-redesign/
 
+# 夸克网盘 Skill 本地安装目录
+.quark-skill/
+
 # Playwright
 test-results/
 playwright-report/

@@ -113,6 +113,31 @@ mkdirSync(portableDir, { recursive: true });
 // fast 模式产物单独命名，避免被误当发布包。
 copyFileSync(exeSrc, join(portableDir, exeName));
 
+// 4.5 启动动画附加层（本机可选）：dist 之前安装过启动动画时，新构建覆盖 VersePC2.exe
+//     会丢失 WPF 启动外壳（表现为启动动画变回旧画面）；这里自动把新主程序换回
+//     「VersePC2.exe=启动外壳 + VersePC2.app.exe=主程序」。发布单文件版本时设置
+//     VERSEPC2_SKIP_STARTUP_ANIMATION=1 跳过（或构建后运行 extras/startup-animation/restore.ps1）。
+if (!fastMode && process.env.VERSEPC2_SKIP_STARTUP_ANIMATION !== '1') {
+  const splashRecord = join(portableDir, '.versepc2-splash', 'installation.json');
+  const layerDir = join(projectRoot, 'extras', 'startup-animation');
+  const layerBuild = join(layerDir, 'launcher', 'build.ps1');
+  const layerInstall = join(layerDir, 'install.ps1');
+  const layerExe = join(layerDir, 'launcher', 'dist', 'VersePC2.StartupLayer.exe');
+  if (existsSync(splashRecord) && existsSync(layerBuild) && existsSync(layerInstall)) {
+    try {
+      const ps = 'powershell.exe -NoProfile -ExecutionPolicy Bypass';
+      if (!existsSync(layerExe)) {
+        console.log('[build-portable] 编译启动动画外壳...');
+        execSync(`${ps} -File "${layerBuild}"`, { stdio: 'inherit', cwd: projectRoot });
+      }
+      console.log('[build-portable] 恢复启动动画外壳（VersePC2.exe=外壳，VersePC2.app.exe=主程序）...');
+      execSync(`${ps} -File "${layerInstall}" -AppRoot "${portableDir}"`, { stdio: 'inherit', cwd: projectRoot });
+    } catch (e) {
+      console.warn('[build-portable] 警告：启动动画外壳恢复失败（主程序仍可用）:', e.message);
+    }
+  }
+}
+
 // 5. 配套 WebView2Loader.dll（可选）
 //    - MSVC 构建会把 WebView2Loader 静态链接进 exe（import 表不含 WebView2Loader.dll），便携包只需单个 exe；
 //    - GNU/MinGW 构建是动态链接，必须随包附带 WebView2Loader.dll，否则无法启动。

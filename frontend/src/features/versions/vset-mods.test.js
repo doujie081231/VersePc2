@@ -70,7 +70,9 @@ describe('applyAllModUpdates', () => {
     const btn = mountButton();
     await applyAllModUpdates(btn);
 
-    expect(api.applyModUpdates).toHaveBeenCalledWith('1.20.1-fabric', UPDATES);
+    expect(api.applyModUpdates).toHaveBeenCalledWith('1.20.1-fabric', [
+      expect.objectContaining({ ...UPDATES[0], displayName: expect.any(String) }),
+    ]);
     expect(ui.showToast).toHaveBeenCalledWith('已更新 1 个模组', 'success');
     expect(document.querySelector('.modal-overlay')).toBeNull();
     expect(api.getVersionMods).toHaveBeenCalled();

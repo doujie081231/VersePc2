@@ -22,6 +22,13 @@ const MODRINTH_API: &str = "https://api.modrinth.com/v2";
 /// 检查模组更新
 pub async fn check_mod_updates(version_id: &str) -> Value {
     let settings = storage::load_settings();
+    // 文件名格式（与 /api/mods/download 保持一致）：simple 保持上游原名，
+    // default=[译名] 文件名，full=[译名] 文件名 [加载器]
+    let filename_format = settings
+        .get("filenameFormat")
+        .and_then(|v| v.as_str())
+        .unwrap_or("default")
+        .to_string();
     let version_id = if version_id.is_empty() {
         settings
             .get("selectedVersion")
@@ -173,8 +180,8 @@ pub async fn check_mod_updates(version_id: &str) -> Value {
 
         let Some(file) = primary_file(latest_ver) else { continue };
         let download_url = file.get("url").and_then(|v| v.as_str()).unwrap_or("");
-        let new_file_name = file.get("filename").and_then(|v| v.as_str()).unwrap_or("");
-        if download_url.is_empty() || new_file_name.is_empty() {
+        let original_file_name = file.get("filename").and_then(|v| v.as_str()).unwrap_or("");
+        if download_url.is_empty() || original_file_name.is_empty() {
             continue;
         }
 
@@ -184,6 +191,15 @@ pub async fn check_mod_updates(version_id: &str) -> Value {
             .and_then(|p| p.get("title"))
             .and_then(|t| t.as_str())
             .unwrap_or(project_id);
+        // 更新也遵循设置里的文件名格式，与首次下载保持一致；
+        // 前端应用更新时会再传中文译名，用 originalFileName 重新生成最终名称
+        let new_file_name = crate::api::mods::build_download_file_name(
+            original_file_name,
+            mod_name,
+            loader,
+            &filename_format,
+            project_id,
+        );
         updates.push(json!({
             "fileName": local.0,
             "modName": mod_name,
@@ -196,6 +212,7 @@ pub async fn check_mod_updates(version_id: &str) -> Value {
             "targetVersionId": latest_id,
             "downloadUrl": download_url,
             "newFileName": new_file_name,
+            "originalFileName": original_file_name,
             "sha1": file.get("hashes").and_then(|h| h.get("sha1")).and_then(|v| v.as_str()).unwrap_or(""),
             "size": file.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
             "projectUrl": format!("https://modrinth.com/mod/{}", project_id),
@@ -292,15 +309,55 @@ pub async fn apply_mod_updates(version_id: &str, items: &[Value]) -> Value {
         .join(chrono::Local::now().format("%Y%m%d-%H%M%S").to_string());
     let mut updated = 0usize;
     let mut failed_files: Vec<Value> = Vec::new();
+    // 更新同样遵循设置里的文件名格式，并把当前实例的加载器写进 [加载器] 标记
+    let filename_format = settings
+        .get("filenameFormat")
+        .and_then(|v| v.as_str())
+        .unwrap_or("default")
+        .to_string();
+    let loader = crate::server_host::detect_client_loader(version_id)
+        .get("loader")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
 
     for item in items {
         let file_name = item.get("fileName").and_then(|v| v.as_str()).unwrap_or("");
         let download_url = item.get("downloadUrl").and_then(|v| v.as_str()).unwrap_or("");
-        let new_file_name = item
+        let raw_new_file_name = item
             .get("newFileName")
             .and_then(|v| v.as_str())
             .filter(|s| !s.is_empty())
             .unwrap_or(file_name);
+        // 首次下载一致：以未改名的上游文件名为基础，叠加中文译名与加载器标记；
+        // 没有传译名时沿用 check_mod_updates 已生成的名称
+        let original_file_name = item
+            .get("originalFileName")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or(raw_new_file_name);
+        let display_name = item
+            .get("displayName")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let project_id = item
+            .get("projectId")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let new_file_name = if display_name.is_empty() {
+            raw_new_file_name.to_string()
+        } else {
+            crate::api::mods::build_download_file_name(
+                original_file_name,
+                &display_name,
+                &loader,
+                &filename_format,
+                project_id,
+            )
+        };
+        let new_file_name = new_file_name.as_str();
         let sha1 = item
             .get("sha1")
             .and_then(|v| v.as_str())

@@ -7,6 +7,8 @@
 //   - 失败时返回 Result，由调用方决定降级策略
 
 use serde_json::Value;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use crate::storage;
@@ -673,7 +675,9 @@ pub async fn install_merged_loader(
 ) -> Result<Value, String> {
     use crate::download::download_with_mirror;
 
-    let report = on_progress.unwrap_or_else(|| Box::new(|_, _| {}) as BaseVersionProgress);
+    let report: std::sync::Arc<dyn Fn(u32, String) + Send + Sync> = std::sync::Arc::from(
+        on_progress.unwrap_or_else(|| Box::new(|_, _| {}) as BaseVersionProgress),
+    );
 
     // 1. 拉取原版版本清单，找到详情地址
     report(5, "获取版本清单...".to_string());
@@ -717,6 +721,23 @@ pub async fn install_merged_loader(
     let client_size = vanilla.pointer("/downloads/client/size").and_then(|v| v.as_u64()).unwrap_or(0);
     if !client_url.is_empty() {
         let jar_path = version_dir.join(format!("{}.jar", version_id));
+        // 合并阶段同样上报进度：客户端 JAR 20~55%，依赖库 55~88%，
+        // 避免长时间停在“正在安装模组加载器”不动被当成卡死
+        let report_cb = report.clone();
+        let last_pct = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let progress_cb: Option<crate::download::ProgressCb> = Some(std::sync::Arc::new(
+            move |p: &crate::download::DownloadProgress| {
+                let pct = if p.total_bytes > 0 {
+                    20 + ((p.bytes_downloaded as f64 / p.total_bytes as f64) * 35.0) as u32
+                } else {
+                    20
+                };
+                let cur = pct.min(55);
+                if last_pct.swap(cur, std::sync::atomic::Ordering::Relaxed) != cur {
+                    report_cb(cur, "正在下载客户端文件...".to_string());
+                }
+            },
+        ));
         download_with_mirror(
             &client_url,
             &jar_path,
@@ -724,14 +745,23 @@ pub async fn install_merged_loader(
             if client_size > 0 { Some(client_size) } else { None },
             &download_source,
             300,
-            None,
+            progress_cb,
         ).await.map_err(|e| format!("下载客户端文件失败: {}", e))?;
     }
 
     // 6. 下载合并后版本的全部库
-    report(30, "正在下载依赖库...".to_string());
+    report(55, "正在下载依赖库...".to_string());
     let libs_dir = libraries_dir();
-    let (_ok, fail) = download_basic_libraries(&merged, &libs_dir, None).await;
+    let report_libs = report.clone();
+    let lib_progress: Option<LibProgress> = Some(std::sync::Arc::new(move |done, total| {
+        let pct = if total > 0 {
+            55 + (done as u32 * 33 / total as u32).min(33)
+        } else {
+            55
+        };
+        report_libs(pct, format!("正在下载依赖库 {}/{}", done, total));
+    }));
+    let (_ok, fail) = download_basic_libraries(&merged, &libs_dir, lib_progress).await;
     if fail > 0 {
         // 所有需下载的库均失败：不中断安装（版本被拒绝会导致整个整合包装不上）。
         // 缺失库由“文件修复 / 启动前补全”自动下载补齐。
@@ -966,61 +996,113 @@ pub(crate) async fn prefetch_installer_libraries(
     };
 
     let libs_dir = libraries_dir();
-    let mut handled = 0usize;
     let total = libs.len();
-    for (idx, (name, path, url, sha1, size)) in libs.iter().enumerate() {
-        // 逐个文件上报进度，避免安装界面长时间停在同一个百分比上（PCL 同样显示当前下载项）
-        report_progress(
-            progress,
-            20 + (idx as u32 * 60 / total.max(1) as u32),
-            &format!("正在下载{}支持库 {}/{}：{}", label, idx + 1, total, name),
-        );
-        let dest = libs_dir.join(path);
-        let internal_err = match crate::download::single::download_with_mirror(
-            url,
-            &dest,
-            sha1.as_deref(),
-            *size,
-            download_source,
-            180,
-            None,
-        )
-        .await
-        {
-            Ok(()) => {
-                handled += 1;
-                continue;
-            }
-            Err(e) => e,
-        };
-        // 与 PCL 一致：程序内下载失败时改用系统 curl 再试一次官方源，
-        // 覆盖 reqwest 连不上/被代理拦截、但系统网络可用的环境（反馈中的 404 多半来自
-        // 最后一个 Maven 公共镜像，真正可用的 Forge 官方源没有被系统网络验证过）。
-        let sha_ok = |path: &Path, expected: Option<&str>| -> bool {
-            match expected {
-                Some(sha) if !sha.is_empty() => crate::mods::jar::compute_sha1_file(path)
-                    .map(|h| h.eq_ignore_ascii_case(sha))
-                    .unwrap_or(false),
-                _ => true,
-            }
-        };
-        if download_with_curl(url, &dest, 300).await.is_ok() && sha_ok(&dest, sha1.as_deref()) {
-            handled += 1;
-            continue;
+    // 并发预下载：原先逐个串行下载，弱网/慢镜像时几十个支持库要等十几分钟，
+    // 界面又停在“正在安装模组加载器”，看上去像卡死。并发 + 逐文件进度与 PCL 一致。
+    let parallel = 8usize.min(total.max(1));
+    let label_owned = label.to_string();
+    let download_source = download_source.to_string();
+    let progress_owned: Option<LoaderProgress> = progress.cloned();
+    let done = Arc::new(AtomicUsize::new(0));
+    let mut tasks: tokio::task::JoinSet<Result<(), String>> = tokio::task::JoinSet::new();
+    let mut next_idx = 0usize;
+    let mut first_err: Option<String> = None;
+
+    while next_idx < total || !tasks.is_empty() {
+        while next_idx < total && tasks.len() < parallel {
+            let (name, path, url, sha1, size) = libs[next_idx].clone();
+            next_idx += 1;
+            let dest = libs_dir.join(&path);
+            let label_for_task = label_owned.clone();
+            let source_for_task = download_source.clone();
+            tasks.spawn(async move {
+                // 1) 程序内部下载（自动镜像/测速/校验）
+                let internal_err = match crate::download::single::download_with_mirror(
+                    &url,
+                    &dest,
+                    sha1.as_deref(),
+                    size,
+                    &source_for_task,
+                    180,
+                    None,
+                )
+                .await
+                {
+                    Ok(()) => return Ok::<(), String>(()),
+                    Err(e) => e,
+                };
+                // 2) 与 PCL 一致：程序内下载失败时改用系统 curl 再试一次（覆盖 reqwest 连不上、
+                // 但系统网络可用的环境），并重新校验 SHA1
+                if download_with_curl(&url, &dest, 300).await.is_ok()
+                    && verify_downloaded_sha1(&dest, sha1.as_deref())
+                {
+                    return Ok(());
+                }
+                // 3) 再试镜像地址
+                if let Some(mirror) = crate::download::mirror::to_mirror_url(&url)
+                    && mirror != url
+                    && download_with_curl(&mirror, &dest, 300).await.is_ok()
+                    && verify_downloaded_sha1(&dest, sha1.as_deref())
+                {
+                    return Ok(());
+                }
+                Err(format!(
+                    "{} 支持库下载失败: {}（程序内: {}；系统 curl 也无法下载或校验失败）",
+                    label_for_task, name, internal_err
+                ))
+            });
         }
-        if let Some(mirror) = crate::download::mirror::to_mirror_url(url)
-            && mirror != *url
-            && download_with_curl(&mirror, &dest, 300).await.is_ok()
-            && sha_ok(&dest, sha1.as_deref()) {
-                handled += 1;
-                continue;
+        match tasks.join_next().await {
+            Some(res) => {
+                let finished = done.fetch_add(1, Ordering::SeqCst) + 1;
+                if let Some(cb) = &progress_owned {
+                    let pct = 20 + (finished as u32 * 60 / total.max(1) as u32);
+                    cb(
+                        pct.min(80),
+                        &format!("正在下载{}支持库 {}/{}", label_owned, finished, total),
+                    );
+                }
+                match res {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => {
+                        if first_err.is_none() {
+                            first_err = Some(e);
+                        }
+                        tasks.abort_all();
+                        while tasks.join_next().await.is_some() {}
+                        break;
+                    }
+                    Err(join_err) => {
+                        if first_err.is_none() {
+                            first_err = Some(format!(
+                                "{} 支持库下载任务异常: {}",
+                                label_owned, join_err
+                            ));
+                        }
+                        tasks.abort_all();
+                        while tasks.join_next().await.is_some() {}
+                        break;
+                    }
+                }
             }
-        return Err(format!(
-            "{} 支持库下载失败: {}（程序内: {}；系统 curl 也无法下载或校验失败）",
-            label, name, internal_err
-        ));
+            None => break,
+        }
     }
-    Ok(handled)
+
+    if let Some(e) = first_err {
+        return Err(e);
+    }
+    Ok(total)
+}
+
+/// 校验下载文件的 SHA1（未提供期望值时视为通过）
+fn verify_downloaded_sha1(path: &Path, expected: Option<&str>) -> bool {
+    match expected {
+        Some(sha) if !sha.is_empty() => crate::mods::jar::compute_sha1_file(path)
+            .map(|h| h.eq_ignore_ascii_case(sha))
+            .unwrap_or(false),
+        _ => true,
+    }
 }
 
 

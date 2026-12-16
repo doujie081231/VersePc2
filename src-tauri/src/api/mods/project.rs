@@ -458,13 +458,13 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
         .and_then(|v| v.as_str())
         .unwrap_or("modrinth")
         .to_string();
-    let loader = body
+    let mut loader = body
         .as_ref()
         .and_then(|b| b.get("loader"))
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
-    let mc_version = body
+    let mut mc_version = body
         .as_ref()
         .and_then(|b| b.get("mcVersion"))
         .and_then(|v| v.as_str())
@@ -484,6 +484,36 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
         .trim()
         .to_string();
     let settings = storage::load_settings();
+    // 未显式指定游戏版本/加载器时（如收藏夹一键安装、列表页未选筛选条件），
+    // 按当前选中的游戏实例补齐，与 PCL 一致，避免直接落到该模组的最新版本
+    // （典型现象：26.2 Fabric 实例却下载到 26.3 NeoForge 的文件）。
+    if mc_version.is_empty() || loader.is_empty() {
+        let selected = settings
+            .get("selectedVersion")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        if !selected.is_empty() {
+            let ctx = crate::server_host::detect_client_loader(&selected);
+            if mc_version.is_empty() {
+                mc_version = ctx
+                    .get("mcVersion")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+            }
+            if loader.is_empty() {
+                let detected = ctx
+                    .get("loader")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                if !detected.is_empty() && detected != "vanilla" {
+                    loader = detected;
+                }
+            }
+        }
+    }
     // 文件名格式：default=[译名] 文件名，simple=原文件名，full=[译名] 文件名 [加载器]
     let filename_format = settings
         .get("filenameFormat")
@@ -535,37 +565,55 @@ pub(crate) async fn handle_download(body: &Option<Value>) -> ApiResult {
                 _ => None,
             }
         } else {
-            // 按 loader / mc_version 过滤查询版本列表
+            // 按 loader / mc_version 过滤查询版本列表（参数需 URL 编码）
             let version_url = format!("{}/project/{}/version", MODRINTH_API, project_id);
-            let url = if !loader.is_empty() && !mc_version.is_empty() {
-                format!("{}?loaders=[\"{}\"]&game_versions=[\"{}\"]", version_url, loader, mc_version)
-            } else if !loader.is_empty() {
-                format!("{}?loaders=[\"{}\"]", version_url, loader)
-            } else if !mc_version.is_empty() {
-                format!("{}?game_versions=[\"{}\"]", version_url, mc_version)
-            } else {
-                format!("{}?limit=1", version_url)
-            };
+            let mut query: Vec<String> = Vec::new();
+            if !loader.is_empty() {
+                query.push(format!(
+                    "loaders={}",
+                    urlencoding::encode(&format!("[\"{}\"]", loader))
+                ));
+            }
+            if !mc_version.is_empty() {
+                query.push(format!(
+                    "game_versions={}",
+                    urlencoding::encode(&format!("[\"{}\"]", mc_version))
+                ));
+            }
+            if query.is_empty() {
+                query.push("limit=1".to_string());
+            }
+            let url = format!("{}?{}", version_url, query.join("&"));
             let versions: Vec<Value> = match client.get(&url).send().await {
                 Ok(r) if r.status().is_success() => r.json().await.unwrap_or_default(),
                 _ => Vec::new(),
             };
-            // 客户端二次过滤：确保 MC 版本和 loader 都匹配，过滤为空时回退到第一个
+            // 客户端二次过滤：确保 MC 版本和 loader 都匹配。
+            // 过滤为空时不再回退到 versions.first()（那会把其它 MC 版本/加载器的
+            // 最新文件装进当前实例，与 PCL 的“只装兼容文件”不一致），直接报错提示。
             if !mc_version.is_empty() || !loader.is_empty() {
-                versions
-                    .iter()
-                    .find(|v| {
-                        let gv: Vec<String> = v.get("game_versions").and_then(|g| g.as_array())
-                            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-                        let lds: Vec<String> = v.get("loaders").and_then(|g| g.as_array())
-                            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_lowercase())).collect()).unwrap_or_default();
-                        let mut ok = true;
-                        if !mc_version.is_empty() && !gv.contains(&mc_version) { ok = false; }
-                        if !loader.is_empty() && !lds.contains(&loader.to_lowercase()) { ok = false; }
-                        ok
-                    })
-                    .cloned()
-                    .or_else(|| versions.first().cloned())
+                match versions.iter().find(|v| {
+                    let gv: Vec<String> = v.get("game_versions").and_then(|g| g.as_array())
+                        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                    let lds: Vec<String> = v.get("loaders").and_then(|g| g.as_array())
+                        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_lowercase())).collect()).unwrap_or_default();
+                    let mut ok = true;
+                    if !mc_version.is_empty() && !gv.contains(&mc_version) { ok = false; }
+                    if !loader.is_empty() && !lds.contains(&loader.to_lowercase()) { ok = false; }
+                    ok
+                }) {
+                    Some(v) => Some(v.clone()),
+                    None => {
+                        return ApiResult::err(
+                            404,
+                            &format!(
+                                "未找到兼容当前版本（{} / {}）的模组文件，请在版本列表中选择",
+                                if mc_version.is_empty() { "未知版本" } else { mc_version.as_str() },
+                                if loader.is_empty() { "未知加载器" } else { loader.as_str() }
+                            ),
+                        );
+                    }
+                }
             } else {
                 versions.first().cloned()
             }
@@ -816,7 +864,7 @@ fn loader_display_name(loader: &str) -> String {
 }
 
 /// 按设置生成最终下载文件名。
-fn build_download_file_name(
+pub(crate) fn build_download_file_name(
     original: &str,
     display_name: &str,
     loader: &str,

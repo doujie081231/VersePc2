@@ -724,6 +724,27 @@ select.custom-select {
     font-size: 13px;
     outline: none;
     cursor: pointer;
+    /* WebKitGTK（Linux）不下发 -webkit-appearance:none 时会用系统白色控件样式，
+       忽略上面的主题背景/文字色 */
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* 其余零散的原生 select（收藏夹下拉、目标版本选择弹窗）统一关掉系统外观，
+   避免 Linux 深色主题下变成白底白字 */
+#fav-folder-select,
+#fav-sub-folder-select,
+#version-select-dialog {
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+#fav-folder-select option,
+#fav-sub-folder-select option,
+#version-select-dialog option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
 }
 
 select.custom-select:hover,
