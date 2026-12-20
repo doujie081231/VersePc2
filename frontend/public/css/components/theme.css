@@ -989,6 +989,13 @@ html[data-liquid-glass] #app .sidebar > * {
     position: relative;
     z-index: 3;
 }
+/* 经典侧栏的收起按钮是绝对定位在顶部的（不占流），上面的抬层规则会把它的 position
+   覆盖成 relative，按钮被挤进 flex 列，整列导航跟着往下错位 56px。这里只给它抬 z-index，
+   定位保持 absolute，与未启用液态玻璃时的位置一致 */
+html[data-liquid-glass] #app .sidebar > .nav-toggle-btn {
+    position: absolute;
+    z-index: 3;
+}
 html[data-liquid-glass] #app .sidebar::before {
     z-index: 2;
     background:
@@ -2241,6 +2248,13 @@ html[data-liquid-glass] #app .sidebar {
 }
 html[data-liquid-glass] #app .sidebar > * {
     position: relative;
+    z-index: 3;
+}
+/* 经典侧栏的收起按钮是绝对定位在顶部的（不占流），上面的抬层规则会把它的 position
+   覆盖成 relative，按钮被挤进 flex 列，整列导航跟着往下错位 56px。这里只给它抬 z-index，
+   定位保持 absolute，与未启用液态玻璃时的位置一致 */
+html[data-liquid-glass] #app .sidebar > .nav-toggle-btn {
+    position: absolute;
     z-index: 3;
 }
 html[data-liquid-glass] #app .sidebar::before {
