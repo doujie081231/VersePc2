@@ -46,7 +46,8 @@ describe('loadPersonalizeStateIntoStore', () => {
     await store.loadPersonalizeStateIntoStore();
     const st = state.getPersonalizeState();
     expect(st.theme).toBe('dark');
-    expect(st.wallpaper).toBe('panorama');
+    // MC 全景壁纸已移除：历史值 starry/panorama 统一回退为无背景
+    expect(st.wallpaper).toBe('none');
     expect(st.glassBlur).toBe(60);
     expect(st.liquidGlass).toBe(false);
     expect(st.liquidGlassOpacity).toBe(20);
@@ -86,7 +87,7 @@ describe('savePersonalizeSettings', () => {
   it('写入单项键与兼容旧字段', async () => {
     const st = state.getPersonalizeState();
     st.theme = 'dark';
-    st.wallpaper = 'panorama';
+    st.wallpaper = 'customImage';
     st.glassBlur = 40;
     st.liquidGlassOpacity = 30;
     st.hideNavLabels = true;
@@ -100,7 +101,7 @@ describe('savePersonalizeSettings', () => {
     const values = Object.fromEntries(sets.map((item) => [item.key, item.value]));
 
     expect(values.versepc_theme).toBe('dark');
-    expect(values.versepc_wallpaper).toBe('panorama');
+    expect(values.versepc_wallpaper).toBe('customImage');
     expect(values.versepc_glass_blur_pct).toBe(40);
     expect(values.versepc_glass_blur).toBe(16);
     expect(values.versepc_liquid_glass_opacity).toBe(30);

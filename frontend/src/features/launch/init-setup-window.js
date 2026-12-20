@@ -1,13 +1,11 @@
 import { bridge as bridge } from '../../core/tauri-bridge.js';
-import { _lazyLoadScript as _lazyLoadScript } from '../../core/utils.js';
-import { selectWallpaper as selectWallpaper, _updateCustomImagePreview as _updateCustomImagePreview, onWallpaperOpacityChange as onWallpaperOpacityChange, onWallpaperBlurChange as onWallpaperBlurChange, onWallpaperFitChange as onWallpaperFitChange, selectPanoramaTheme as selectPanoramaTheme } from '../settings/personalize.js';
-import { initWallpaper as initWallpaper, setCustomWallpaperImage as setCustomWallpaperImage, setCustomWallpaperVideo as setCustomWallpaperVideo, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow } from '../settings/wallpaper-engine.js';
+import { selectWallpaper as selectWallpaper, _updateCustomImagePreview as _updateCustomImagePreview, onWallpaperOpacityChange as onWallpaperOpacityChange, onWallpaperBlurChange as onWallpaperBlurChange, onWallpaperFitChange as onWallpaperFitChange } from '../settings/personalize.js';
+import { initWallpaper as initWallpaper, setCustomWallpaperImage as setCustomWallpaperImage, setCustomWallpaperVideo as setCustomWallpaperVideo } from '../settings/wallpaper-engine.js';
 
 async function backgroundLoadWallpaper() {
   try {
     const savedWallpaper = await bridge?.store?.get('versepc_wallpaper');
     if (savedWallpaper && savedWallpaper !== 'none') {
-      try { await _lazyLoadScript('js/three.bundle.js'); } catch (_) {}
       try { initWallpaper(); } catch (e) { console.error('[Wallpaper] init error:', e); }
       try { await loadWallpaperSettings(); } catch (_) {}
     }
@@ -128,9 +126,6 @@ function loadWallpaperSettings() {
     bridge.store.get('versepc_wallpaper_opacity'),
     bridge.store.get('versepc_wallpaper_blur'),
     bridge.store.get('versepc_wallpaper_fit'),
-    bridge.store.get('versepc_panorama_theme'),
-    bridge?.store?.get('versepc_panorama_speed'),
-    bridge?.store?.get('versepc_panorama_mouse_follow'),
   ]).then(([
     savedCustomImage,
     savedCustomVideo,
@@ -138,9 +133,6 @@ function loadWallpaperSettings() {
     savedOpacity,
     savedBlur,
     savedFit,
-    savedPanoramaTheme,
-    savedPanoramaSpeed,
-    savedMouseFollow,
   ]) => {
     if (savedCustomImage && typeof setCustomWallpaperImage === 'function') {
       setCustomWallpaperImage(savedCustomImage);
@@ -149,8 +141,9 @@ function loadWallpaperSettings() {
       setCustomWallpaperVideo(savedCustomVideo);
     }
     if (savedWallpaper) {
+      // MC 全景壁纸已移除，历史值回退到无背景
       let wpName = savedWallpaper;
-      if (wpName === 'starry') wpName = 'panorama';
+      if (wpName === 'starry' || wpName === 'panorama') wpName = 'none';
       const wpEl = document.querySelector(`.wallpaper-option[data-wallpaper="${wpName}"]`);
       if (wpEl) selectWallpaper(wpEl);
     }
@@ -165,22 +158,6 @@ function loadWallpaperSettings() {
     if (savedFit) {
       const select = document.getElementById('wallpaper-fit-select');
       if (select) { select.value = savedFit; onWallpaperFitChange(savedFit); }
-    }
-    if (savedPanoramaTheme) {
-      const themeEl = document.querySelector(`.panorama-theme-option[data-theme="${savedPanoramaTheme}"]`);
-      if (themeEl) selectPanoramaTheme(themeEl);
-    }
-    if (savedPanoramaSpeed) {
-      const slider = document.getElementById('panoramaSpeedSlider');
-      if (slider) slider.value = savedPanoramaSpeed;
-      const label = document.getElementById('panoramaSpeedLabel');
-      if (label) label.textContent = savedPanoramaSpeed;
-      if (typeof setPanoramaRotationSpeed === 'function') setPanoramaRotationSpeed(savedPanoramaSpeed * 0.001);
-    }
-    if (savedMouseFollow === true) {
-      const toggle = document.getElementById('panoramaMouseFollowToggle');
-      if (toggle) toggle.checked = true;
-      if (typeof setPanoramaMouseFollow === 'function') setPanoramaMouseFollow(true);
     }
     if (savedCustomImage) {
       const nameEl = document.getElementById('custom-wallpaper-file-name');

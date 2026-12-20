@@ -21,8 +21,6 @@ describe('personalizeState', () => {
     expect(personalizeState.opacity).toBe(100);
     expect(personalizeState.blur).toBe(0);
     expect(personalizeState.fit).toBe('cover');
-    expect(personalizeState.panoramaTheme).toBe('overworld');
-    expect(personalizeState.panoramaSpeed).toBe(5);
     expect(personalizeState.customFileName).toBe('未选择');
   });
 });

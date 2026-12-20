@@ -2,7 +2,7 @@ import { bridge as bridge } from '../../core/tauri-bridge.js';
 import { showToast as showToast } from '../misc/ui-components.js';
 import { wpfilePath as wpfilePath, setCustomWallpaperImage as setCustomWallpaperImage, setCustomWallpaperVideo as setCustomWallpaperVideo, onWallpaperBrightnessChange as onWallpaperBrightnessChange } from './wallpaper-engine.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
-import { getPersonalizeState, applyWallpaperByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaThemeByName, applyPanoramaSpeedValue, applyPanoramaFollowValue } from './personalize-apply.js';
+import { getPersonalizeState, applyWallpaperByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue } from './personalize-apply.js';
 
 async function selectWallpaper(element) {
   document.querySelectorAll('.wallpaper-option').forEach(opt => opt.classList.remove('active'));
@@ -160,20 +160,4 @@ function onWallpaperFitChange(value) {
   applyWallpaperFitValue(value);
 }
 
-function selectPanoramaTheme(element) {
-  document.querySelectorAll('.panorama-theme-option').forEach(opt => opt.classList.remove('active'));
-  element.classList.add('active');
-  applyPanoramaThemeByName(element.dataset.theme);
-}
-
-function onPanoramaSpeedChange(value) {
-  const label = document.getElementById('panoramaSpeedLabel');
-  if (label) label.textContent = value;
-  applyPanoramaSpeedValue(value);
-}
-
-function onPanoramaMouseFollowChange(enabled) {
-  applyPanoramaFollowValue(enabled);
-}
-
-export { _ensureWallpaperEngine, selectWallpaper, pickCustomWallpaperFile, _applyCustomWallpaperFile, _updateCustomImagePreview, initWallpaperAutoAdapt, onWallpaperOpacityChange, onWallpaperBlurChange, onWallpaperFitChange, selectPanoramaTheme, onPanoramaSpeedChange, onPanoramaMouseFollowChange };
+export { _ensureWallpaperEngine, selectWallpaper, pickCustomWallpaperFile, _applyCustomWallpaperFile, _updateCustomImagePreview, initWallpaperAutoAdapt, onWallpaperOpacityChange, onWallpaperBlurChange, onWallpaperFitChange };

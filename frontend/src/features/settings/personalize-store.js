@@ -10,22 +10,16 @@ async function loadWallpaperSubState() {
   const st = getPersonalizeState();
   if (!st) return;
   try {
-    const [opacity, blur, fit, panoTheme, panoSpeed, panoFollow, customImage, customVideo] = await Promise.all([
+    const [opacity, blur, fit, customImage, customVideo] = await Promise.all([
       bridge?.store?.get('versepc_wallpaper_opacity'),
       bridge?.store?.get('versepc_wallpaper_blur'),
       bridge?.store?.get('versepc_wallpaper_fit'),
-      bridge?.store?.get('versepc_panorama_theme'),
-      bridge?.store?.get('versepc_panorama_speed'),
-      bridge?.store?.get('versepc_panorama_mouse_follow'),
       bridge?.store?.get('versepc_custom_image'),
       bridge?.store?.get('versepc_custom_video'),
     ]);
     if (opacity != null) st.opacity = Number(opacity);
     if (blur != null) st.blur = Number(blur);
     if (fit) st.fit = fit;
-    if (panoTheme) st.panoramaTheme = panoTheme;
-    if (panoSpeed != null) st.panoramaSpeed = Number(panoSpeed);
-    if (panoFollow === true) st.panoramaFollow = true;
     const customPath = customImage || customVideo || '';
     if (customPath) st.customFileName = customPath.split(/[\\/]/).pop();
   } catch (e) {
@@ -72,7 +66,8 @@ async function loadPersonalizeStateIntoStore() {
 
   // ── 壁纸：单项键优先，其次旧复合键，最后无背景 ──
   let wpName = savedWallpaper || (legacy && legacy.wallpaper) || 'none';
-  if (wpName === 'starry') wpName = 'panorama';
+  // MC 全景壁纸已移除，历史值统一回退到无背景
+  if (wpName === 'starry' || wpName === 'panorama') wpName = 'none';
   st.wallpaper = wpName;
 
   // ── 液态玻璃：单项键优先，其次旧复合键 ──
@@ -242,9 +237,6 @@ async function resetPersonalizeSettings() {
     st.opacity = 100;
     st.blur = 0;
     st.fit = 'cover';
-    st.panoramaTheme = 'overworld';
-    st.panoramaSpeed = 5;
-    st.panoramaFollow = false;
     st.customFileName = '未选择';
   }
 
@@ -291,7 +283,9 @@ async function resetPersonalizeSettings() {
     await bridge.store.set('versepc_wallpaper_fit', 'cover');
     await bridge.store.delete('versepc_custom_image');
     await bridge.store.delete('versepc_custom_video');
-    await bridge.store.set('versepc_panorama_theme', 'overworld');
+    await bridge.store.delete('versepc_panorama_theme');
+    await bridge.store.delete('versepc_panorama_speed');
+    await bridge.store.delete('versepc_panorama_mouse_follow');
     await bridge.store.set('versepc_glass_blur', 12);
     await bridge.store.set('versepc_glass_blur_pct', 30);
     await bridge.store.set('versepc_liquid_glass', '0');

@@ -8,7 +8,6 @@ VersePC2 基于 GPL-3.0-only 发布，同时分发/集成了以下第三方组�
 |---|---|---|
 | Vue.js | `js/vue.global.prod.js` | MIT（原文件头保留版权声明） |
 | marked | `js/marked.min.js` | MIT（原文件头保留版权声明） |
-| three.js | `js/three.bundle.js` | MIT |
 | skinview3d | `js/skinview3d.bundle.js` | MIT |
 | html-to-image | `js/vendor/html-to-image.bundle.js` | MIT |
 

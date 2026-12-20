@@ -10,7 +10,7 @@ import { applyThemeByName } from '../../features/launch/launch-settings.js';
 import { showToast, showConfirmDialog } from '../../features/misc/ui-components.js';
 import { applyCustomThemeColor, setCustomThemeMode } from '../../features/settings/custom-theme.js';
 import { applyFontInk, STORE_KEY as FONT_INK_KEY } from '../../features/settings/font-ink.js';
-import { applyWallpaperByName, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyGlassBlurValue, applyLiquidGlassEffectValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
+import { applyWallpaperByName, applyWeWallpaper, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyGlassBlurValue, applyLiquidGlassEffectValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applyRememberWindowSizeValue, applyStartFullscreenValue, pickCustomWallpaperFile, _applyCustomWallpaperFile, loadPersonalizeStateIntoStore, savePersonalizeSettings, resetPersonalizeSettings } from '../../features/settings/personalize.js';
 import { showGlobalDownloadProgress, hideGlobalDownloadProgress } from '../../features/settings/wallpaper-engine.js';
 
 import { personalizeState } from '../../features/settings/personalize-state.js';
@@ -175,18 +175,11 @@ const PageSettingsPersonalize = (function () {
     },
     methods: {
       pickWallpaper(mode) {
+        // MC 全景壁纸已移除，历史值统一回退到无背景
+        if (mode === 'panorama' || mode === 'starry') mode = 'none';
         const st = this.state;
         if (st) st.wallpaper = mode;
         if (typeof applyWallpaperByName === 'function') applyWallpaperByName(mode);
-      },
-      pickPanoramaTheme(theme) {
-        if (typeof applyPanoramaThemeByName === 'function') applyPanoramaThemeByName(theme);
-      },
-      onPanoramaSpeedInput() {
-        if (typeof applyPanoramaSpeedValue === 'function') applyPanoramaSpeedValue(this.state.panoramaSpeed);
-      },
-      onPanoramaFollowChange(enabled) {
-        if (typeof applyPanoramaFollowValue === 'function') applyPanoramaFollowValue(enabled);
       },
       pickFile() {
         if (typeof pickCustomWallpaperFile === 'function') pickCustomWallpaperFile();
@@ -347,9 +340,6 @@ const PageSettingsPersonalize = (function () {
                 <div class="wallpaper-option" :class="{active: state.wallpaper === 'none'}" data-wallpaper="none" @click="pickWallpaper('none')">
                   <span class="wallpaper-name">无背景</span>
                 </div>
-                <div class="wallpaper-option" :class="{active: state.wallpaper === 'panorama'}" data-wallpaper="panorama" @click="pickWallpaper('panorama')">
-                  <span class="wallpaper-name">MC全景</span>
-                </div>
                 <div class="wallpaper-option" :class="{active: state.wallpaper === 'customImage'}" data-wallpaper="customImage" @click="pickWallpaper('customImage')">
                   <span class="wallpaper-name">自定义图片</span>
                 </div>
@@ -399,50 +389,6 @@ const PageSettingsPersonalize = (function () {
                   {{ state.weRendererDownloading ? '下载中...' : '下载组件' }}
                 </VButton>
               </div>
-            </div>
-            <div class="form-group" id="panorama-theme-group" v-show="state.wallpaper === 'panorama'">
-              <label>全景主题</label>
-              <div class="wallpaper-picker-grid wallpaper-picker-text-only">
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'overworld'}" data-theme="overworld" @click="pickPanoramaTheme('overworld')">
-                  <span class="wallpaper-name">主世界</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'nether'}" data-theme="nether" @click="pickPanoramaTheme('nether')">
-                  <span class="wallpaper-name">下界</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'wild'}" data-theme="wild" @click="pickPanoramaTheme('wild')">
-                  <span class="wallpaper-name">荒野</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'end'}" data-theme="end" @click="pickPanoramaTheme('end')">
-                  <span class="wallpaper-name">试炼</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'darkforest'}" data-theme="darkforest" @click="pickPanoramaTheme('darkforest')">
-                  <span class="wallpaper-name">蜜蜂林地</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'desert'}" data-theme="desert" @click="pickPanoramaTheme('desert')">
-                  <span class="wallpaper-name">地下洞穴</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'mountains'}" data-theme="mountains" @click="pickPanoramaTheme('mountains')">
-                  <span class="wallpaper-name">山脉</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'cherry'}" data-theme="cherry" @click="pickPanoramaTheme('cherry')">
-                  <span class="wallpaper-name">樱花</span>
-                </div>
-                <div class="panorama-theme-option" :class="{active: state.panoramaTheme === 'deep_dark'}" data-theme="deep_dark" @click="pickPanoramaTheme('deep_dark')">
-                  <span class="wallpaper-name">苍白森林</span>
-                </div>
-              </div>
-            </div>
-            <div class="wallpaper-control-row" id="panoramaSpeedRow" v-show="state.wallpaper === 'panorama'">
-              <label>转速</label>
-              <input type="range" min="1" max="20" value="5" step="1" id="panoramaSpeedSlider" v-model.number="state.panoramaSpeed" @input="onPanoramaSpeedInput" style="flex:1;margin:0 12px;">
-              <span id="panoramaSpeedLabel" style="min-width:20px;text-align:center;">{{ state.panoramaSpeed }}</span>
-            </div>
-            <div class="wallpaper-control-row" id="panoramaMouseFollowRow" v-show="state.wallpaper === 'panorama'">
-              <label>跟随鼠标</label>
-              <label class="switch" style="margin-left:12px;">
-                <input type="checkbox" id="panoramaMouseFollowToggle" :checked="state.panoramaFollow" @change="onPanoramaFollowChange($event.target.checked)">
-                <span class="slider"></span>
-              </label>
             </div>
             <div class="form-group" id="custom-wallpaper-file-group" v-show="isCustomMode">
               <label id="custom-wallpaper-file-label">{{ isVideoMode ? '选择视频文件' : '选择图片文件' }}</label>

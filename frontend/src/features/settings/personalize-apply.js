@@ -2,7 +2,7 @@ import { bridge as bridge } from '../../core/tauri-bridge.js';
 import { initGlassEdgeOverlays } from './glass-edge-overlay.js';
 import { applyNavigationMode as applyNavigationMode } from './window-theme.js';
 import { showToast as showToast } from '../misc/ui-components.js';
-import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, setPanoramaTheme as setPanoramaTheme, setPanoramaRotationSpeed as setPanoramaRotationSpeed, setPanoramaMouseFollow as setPanoramaMouseFollow, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
+import { switchWallpaperMode as switchWallpaperMode, setWallpaperOpacity as setWallpaperOpacity, setWallpaperBlur as setWallpaperBlur, setWallpaperFitMode as setWallpaperFitMode, getWallpaperEngine as getWallpaperEngine } from './wallpaper-engine.js';
 import { personalizeState as personalizeState } from './personalize-state.js';
 import { _ensureWallpaperEngine } from './wallpaper-bootstrap.js';
 import { syncGlassWallpaperMirror } from './glass-wallpaper-mirror.js';
@@ -45,7 +45,6 @@ async function applyWallpaperByName(mode) {
   if (st) st.wallpaper = mode;
 
   const isAurora = mode === 'auroraVideo';
-  const isPanorama = mode === 'panorama';
 
   if (isAurora) {
     if (typeof setWallpaperFitMode === 'function') setWallpaperFitMode('cover');
@@ -58,21 +57,6 @@ async function applyWallpaperByName(mode) {
     } catch (e) {}
   } else {
     document.body.classList.remove('aurora-theme');
-  }
-
-  if (isPanorama) {
-    try {
-      const [savedTheme, savedSpeed, savedFollow] = await Promise.all([
-        bridge?.store?.get('versepc_panorama_theme'),
-        bridge?.store?.get('versepc_panorama_speed'),
-        bridge?.store?.get('versepc_panorama_mouse_follow'),
-      ]);
-      if (savedTheme && typeof setPanoramaTheme === 'function') setPanoramaTheme(savedTheme);
-      if (savedSpeed != null && typeof setPanoramaRotationSpeed === 'function') setPanoramaRotationSpeed(savedSpeed * 0.001);
-      if (savedFollow === true && typeof setPanoramaMouseFollow === 'function') setPanoramaMouseFollow(true);
-    } catch (e) {
-      console.warn('[Settings] Failed to restore panorama settings:', e);
-    }
   }
 
   try {
@@ -160,13 +144,6 @@ async function applyWeWallpaper(sel) {
   _applyWeDispatch(sel);
 }
 
-function applyPanoramaThemeByName(theme) {
-  if (typeof setPanoramaTheme === 'function') setPanoramaTheme(theme);
-  bridge?.store?.set('versepc_panorama_theme', theme).catch(() => {});
-  const st = getPersonalizeState();
-  if (st) st.panoramaTheme = theme;
-}
-
 function applyWallpaperOpacityValue(value) {
   const opacity = value / 100;
   if (typeof setWallpaperOpacity === 'function') setWallpaperOpacity(opacity);
@@ -187,21 +164,6 @@ function applyWallpaperFitValue(value) {
   bridge?.store?.set('versepc_wallpaper_fit', value).catch(() => {});
   const st = getPersonalizeState();
   if (st) st.fit = value;
-}
-
-function applyPanoramaSpeedValue(value) {
-  const speed = value * 0.001;
-  if (typeof setPanoramaRotationSpeed === 'function') setPanoramaRotationSpeed(speed);
-  bridge?.store?.set('versepc_panorama_speed', parseInt(value)).catch(() => {});
-  const st = getPersonalizeState();
-  if (st) st.panoramaSpeed = Number(value);
-}
-
-function applyPanoramaFollowValue(enabled) {
-  if (typeof setPanoramaMouseFollow === 'function') setPanoramaMouseFollow(enabled);
-  bridge?.store?.set('versepc_panorama_mouse_follow', enabled);
-  const st = getPersonalizeState();
-  if (st) st.panoramaFollow = !!enabled;
 }
 
 // 仅液态玻璃一个总开关：关闭时回退到纯色面板（data-no-glass）。
@@ -375,4 +337,4 @@ function toggleLiquidGlassEffect(enabled) {
   applyLiquidGlassEffectValue(enabled);
 }
 
-export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyPanoramaThemeByName, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyPanoramaSpeedValue, applyPanoramaFollowValue, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleLiquidGlassEffect };
+export { getPersonalizeState, applyWallpaperByName, _applyWeDispatch, applyWeWallpaper, applyWallpaperOpacityValue, applyWallpaperBlurValue, applyWallpaperFitValue, applyLiquidGlassEffectValue, applyGlassBlurValue, applyLiquidGlassOpacityValue, applyMinimalNavValue, applyPageFadeValue, applyHideNavLabelsValue, applyAutoCollapseNavValue, applyNavWidthValue, applySidebarLabelsValue, applySidebarPinValue, applyRememberWindowSizeValue, applyStartFullscreenValue, syncLiquidGlassSurfaces, applyThemeColors, updateCustomAccentColor, aiToggleApiKeyVisibility, toggleLiquidGlassEffect };

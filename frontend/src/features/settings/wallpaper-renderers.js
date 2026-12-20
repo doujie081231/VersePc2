@@ -1,7 +1,6 @@
 import { bridge as bridge } from '../../core/tauri-bridge.js';
 import { showToast as showToast } from '../misc/ui-components.js';
 import { ensureSceneRendererInstalled, SceneWallpaperRenderer } from './wallpaper-scene.js';
-import { PanoramaRenderer } from './wallpaper-panorama.js';
 import { CustomImageRenderer } from './wallpaper-image.js';
 import { CustomVideoRenderer } from './wallpaper-video.js';
 import { WebWallpaperRenderer } from './wallpaper-web.js';
@@ -10,7 +9,6 @@ class WallpaperEngine {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.glCanvas = document.getElementById('wallpaper-canvas-gl');
         this.animationId = null;
         this.isRunning = false;
         this.mouseX = 0;
@@ -37,8 +35,6 @@ class WallpaperEngine {
         this._onMouseMove = this._onMouseMove.bind(this);
         this._onIdleCheck = this._onIdleCheck.bind(this);
         this._animate = this._animate.bind(this);
-        this._savedRotationSpeed = 0.005;
-        this._savedPanoramaTheme = 'overworld';
         // 空闲帧率优化：鼠标静默 3 秒后从 60fps 降到 30fps
         this._lastInteraction = performance.now();
         this._idleThrottle = false;
@@ -179,9 +175,6 @@ class WallpaperEngine {
 
     setTheme(isDark) {
         this.isDarkTheme = isDark;
-        if (this.renderer && this.renderer.setTheme) {
-            this.renderer.setTheme(isDark);
-        }
     }
 
     switchMode(mode) {
@@ -240,7 +233,6 @@ class WallpaperEngine {
             this.renderer.destroy();
         }
 
-        const isGL = this.currentMode === 'panorama';
         const isNone = this.currentMode === 'none';
         const isVideoMode = this.currentMode === 'customVideo' || this.currentMode === 'auroraVideo';
         const isImageMode = this.currentMode === 'customImage';
@@ -248,8 +240,7 @@ class WallpaperEngine {
         const isSceneMode = this.currentMode === 'sceneWallpaper';
         const isDomMode = isVideoMode || isImageMode || isWebMode || isSceneMode;
         // 图片/视频模式用 DOM 元素显示，不需要 Canvas
-        this.canvas.style.display = (isGL || isNone || isDomMode) ? 'none' : 'block';
-        if (this.glCanvas) this.glCanvas.style.display = isGL ? 'block' : 'none';
+        this.canvas.style.display = (isNone || isDomMode) ? 'none' : 'block';
         // 显示/隐藏 DOM 容器
         const videoContainer = document.getElementById('wallpaper-video-container');
         if (videoContainer) {
@@ -277,7 +268,6 @@ class WallpaperEngine {
         }
 
         const factories = {
-            panorama: () => new PanoramaRenderer(this),
             customImage: () => new CustomImageRenderer(this),
             customVideo: () => new CustomVideoRenderer(this),
             webWallpaper: () => new WebWallpaperRenderer(this),
@@ -288,24 +278,16 @@ class WallpaperEngine {
             }
         };
         try {
-            const result = await (factories[this.currentMode] || factories.panorama)();
+            const factory = factories[this.currentMode];
+            if (!factory) {
+                this.renderer = null;
+                return;
+            }
+            const result = await factory();
             this.renderer = result;
         } catch (e) {
             console.error('[Wallpaper] renderer init error:', e);
             this.renderer = null;
-        }
-
-        if (this.currentMode === 'panorama') {
-            if (this.renderer && this.renderer.setTheme && this._savedPanoramaTheme) {
-                this.renderer.setTheme(this._savedPanoramaTheme);
-            }
-            if (this.renderer && this.renderer.setRotationSpeed) {
-                this.renderer.setRotationSpeed(this._savedRotationSpeed);
-            }
-            if (this.renderer && this.renderer.setMouseFollow && this._savedMouseFollow) {
-                this.renderer.setMouseFollow(this._savedMouseFollow);
-            }
-            this._notifyBrightness(0.5);
         }
     }
 
@@ -315,10 +297,6 @@ class WallpaperEngine {
         this.canvas.width = Math.round(window.innerWidth * dpr);
         this.canvas.height = Math.round(window.innerHeight * dpr);
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (this.glCanvas) {
-            this.glCanvas.width = Math.round(window.innerWidth * dpr);
-            this.glCanvas.height = Math.round(window.innerHeight * dpr);
-        }
         if (this.renderer && this.renderer.onResize) {
             this.renderer.onResize();
         }
@@ -358,7 +336,7 @@ class WallpaperEngine {
         // 空闲时每 2 帧渲染 1 帧，降至 ~30fps
         this._frameCount++;
         this._onIdleCheck();
-        const skipFrame = this._idleThrottle && (this._frameCount % 2 === 0) && this.currentMode === 'panorama';
+        const skipFrame = this._idleThrottle && (this._frameCount % 2 === 0);
 
         if (!skipFrame) {
             if (this.transitioning) {
@@ -378,7 +356,7 @@ class WallpaperEngine {
             }
         }
 
-        if (this.transitioning && this.currentMode !== 'panorama') {
+        if (this.transitioning) {
             this.ctx.fillStyle = `rgba(10, 10, 10, ${1 - this.transitionAlpha})`;
             this.ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
         }

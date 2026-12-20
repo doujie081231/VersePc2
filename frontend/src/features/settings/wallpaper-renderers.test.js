@@ -6,7 +6,6 @@ const {
   toast,
   sceneInstall,
   sceneRendererCtor,
-  panoramaCtor,
   imageCtor,
   videoCtor,
   webCtor,
@@ -19,17 +18,6 @@ const {
       this.loadStream = makeSpy();
       this.destroy = makeSpy();
       this.render = makeSpy();
-    }
-  }
-  class PanoramaRenderer {
-    constructor(engine) {
-      this.engine = engine;
-      this.destroy = makeSpy();
-      this.render = makeSpy();
-      this.setTheme = makeSpy();
-      this.setRotationSpeed = makeSpy();
-      this.setMouseFollow = makeSpy();
-      this.onResize = makeSpy();
     }
   }
   class CustomImageRenderer {
@@ -61,7 +49,6 @@ const {
     toast: vi.fn(),
     sceneInstall: vi.fn(async () => true),
     sceneRendererCtor: SceneWallpaperRenderer,
-    panoramaCtor: PanoramaRenderer,
     imageCtor: CustomImageRenderer,
     videoCtor: CustomVideoRenderer,
     webCtor: WebWallpaperRenderer,
@@ -77,7 +64,6 @@ vi.mock('./wallpaper-scene.js', () => ({
   ensureSceneRendererInstalled: sceneInstall,
   SceneWallpaperRenderer: sceneRendererCtor,
 }));
-vi.mock('./wallpaper-panorama.js', () => ({ PanoramaRenderer: panoramaCtor }));
 vi.mock('./wallpaper-image.js', () => ({ CustomImageRenderer: imageCtor }));
 vi.mock('./wallpaper-video.js', () => ({ CustomVideoRenderer: videoCtor }));
 vi.mock('./wallpaper-web.js', () => ({ WebWallpaperRenderer: webCtor }));
@@ -208,7 +194,6 @@ describe('构造与尺寸', () => {
     const engine = new mod.WallpaperEngine(canvas);
 
     expect(engine.canvas).toBe(canvas);
-    expect(engine.glCanvas).toBe(document.getElementById('wallpaper-canvas-gl'));
     expect(engine.currentMode).toBe('none');
     expect(engine.wallpaperFitMode).toBe('cover');
     expect(engine.isRunning).toBe(false);
@@ -234,20 +219,20 @@ describe('构造与尺寸', () => {
 describe('start / stop', () => {
   it('启动时注册事件并进入渲染循环', async () => {
     const add = vi.spyOn(window, 'addEventListener');
-    const engine = newEngine('panorama');
+    const engine = newEngine('customImage');
 
     engine.start();
     await Promise.resolve();
 
     expect(engine.isRunning).toBe(true);
-    expect(engine.renderer).toBeInstanceOf(panoramaCtor);
+    expect(engine.renderer).toBeInstanceOf(imageCtor);
     expect(add).toHaveBeenCalledWith('resize', engine._onResize);
     expect(add).toHaveBeenCalledWith('mousemove', engine._onMouseMove);
     expect(requestAnimationFrame).toHaveBeenCalled();
   });
 
   it('重复启动不重复初始化', async () => {
-    const engine = newEngine('panorama');
+    const engine = newEngine('customImage');
     engine.start();
     await Promise.resolve();
     const renderer = engine.renderer;
@@ -268,7 +253,7 @@ describe('start / stop', () => {
   it('停止时销毁渲染器、停止场景进程并清理画布', async () => {
     const remove = vi.spyOn(window, 'removeEventListener');
     bridgeMock.invoke.mockResolvedValue({ ok: true });
-    const engine = newEngine('panorama');
+    const engine = newEngine('customImage');
     engine.start();
     await Promise.resolve();
     const renderer = engine.renderer;
@@ -450,15 +435,12 @@ describe('挂起与恢复', () => {
 });
 
 describe('主题与模式切换', () => {
-  it('设置主题透传给渲染器', () => {
-    const engine = newEngine('panorama');
-    const renderer = new panoramaCtor(engine);
-    engine.renderer = renderer;
+  it('设置主题记录深浅状态', () => {
+    const engine = newEngine('customImage');
 
     engine.setTheme(false);
 
     expect(engine.isDarkTheme).toBe(false);
-    expect(renderer.setTheme).toHaveBeenCalledWith(false);
   });
 
   it('无渲染器时设置主题安全返回', () => {
@@ -468,17 +450,17 @@ describe('主题与模式切换', () => {
   });
 
   it('相同模式直接返回', () => {
-    const engine = newEngine('panorama');
-    engine.renderer = new panoramaCtor(engine);
+    const engine = newEngine('customImage');
+    engine.renderer = new imageCtor(engine);
     const renderer = engine.renderer;
 
-    engine.switchMode('panorama');
+    engine.switchMode('customImage');
 
     expect(engine.renderer).toBe(renderer);
   });
 
   it('运行时切换模式重建渲染器并开启过渡', async () => {
-    const engine = newEngine('panorama');
+    const engine = newEngine('customVideo');
     engine.isRunning = true;
     engine.start();
     await Promise.resolve();
@@ -507,7 +489,7 @@ describe('主题与模式切换', () => {
     const engine = newEngine('none');
     engine.isRunning = true;
 
-    engine.switchMode('panorama');
+    engine.switchMode('customImage');
 
     expect(requestAnimationFrame).toHaveBeenCalled();
   });
@@ -570,25 +552,6 @@ describe('_initRenderer', () => {
     expect(engine.renderer).toBeNull();
   });
 
-  it('panorama 模式启用 GL 画布并恢复保存参数', async () => {
-    const engine = newEngine('panorama');
-    engine._savedPanoramaTheme = 'nether';
-    engine._savedRotationSpeed = 0.02;
-    engine._savedMouseFollow = true;
-    const brightness = vi.fn();
-    engine.onBrightnessChange(brightness);
-
-    await engine._initRenderer();
-
-    const renderer = engine.renderer;
-    expect(document.getElementById('wallpaper-canvas-gl').style.display).toBe('block');
-    expect(canvas.style.display).toBe('none');
-    expect(renderer.setTheme).toHaveBeenCalledWith('nether');
-    expect(renderer.setRotationSpeed).toHaveBeenCalledWith(0.02);
-    expect(renderer.setMouseFollow).toHaveBeenCalledWith(true);
-    expect(brightness).toHaveBeenCalledWith(0.5);
-  });
-
   it('customImage 显示视频容器并创建图片渲染器', async () => {
     const engine = newEngine('customImage');
 
@@ -637,17 +600,17 @@ describe('_initRenderer', () => {
     expect(document.getElementById('wallpaper-video-container').style.display).toBe('block');
   });
 
-  it('未知模式回落到全景渲染器', async () => {
+  it('未知模式不创建渲染器', async () => {
     const engine = newEngine('unknown-mode');
 
     await engine._initRenderer();
 
-    expect(engine.renderer).toBeInstanceOf(panoramaCtor);
+    expect(engine.renderer).toBeNull();
   });
 
   it('重建前销毁旧渲染器', async () => {
-    const engine = newEngine('panorama');
-    const previous = new panoramaCtor(engine);
+    const engine = newEngine('customImage');
+    const previous = new imageCtor(engine);
     engine.renderer = previous;
 
     await engine._initRenderer();
@@ -658,8 +621,9 @@ describe('_initRenderer', () => {
 
 describe('size / mouse / idle', () => {
   it('resize 按 DPR 调整画布并通知渲染器', () => {
-    const engine = newEngine('panorama');
-    const renderer = new panoramaCtor(engine);
+    const engine = newEngine('customImage');
+    const renderer = new imageCtor(engine);
+    renderer.onResize = vi.fn();
     engine.renderer = renderer;
 
     engine._onResize();
@@ -667,7 +631,6 @@ describe('size / mouse / idle', () => {
     expect(canvas.width).toBe(2560);
     expect(canvas.height).toBe(1440);
     expect(ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
-    expect(document.getElementById('wallpaper-canvas-gl').width).toBe(2560);
     expect(renderer.onResize).toHaveBeenCalled();
   });
 
@@ -707,7 +670,7 @@ describe('size / mouse / idle', () => {
 
 describe('_animate', () => {
   it('未运行时直接返回', () => {
-    const engine = newEngine('panorama');
+    const engine = newEngine('customImage');
 
     engine._animate(1000);
 
@@ -725,9 +688,10 @@ describe('_animate', () => {
   });
 
   it('普通模式调用渲染器并继续排帧', () => {
-    const engine = newEngine('panorama');
+    const engine = newEngine('customImage');
     engine.isRunning = true;
-    engine.renderer = new panoramaCtor(engine);
+    engine.renderer = new imageCtor(engine);
+    engine.renderer.loaded = false;
     engine.lastTime = 990;
 
     engine._animate(1000);
@@ -798,21 +762,8 @@ describe('_animate', () => {
     expect(engine.transitioning).toBe(true);
   });
 
-  it('全景模式空闲时隔帧渲染', () => {
-    const engine = newEngine('panorama');
-    engine.isRunning = true;
-    engine.renderer = new panoramaCtor(engine);
-    engine._idleThrottle = true;
-    engine._frameCount = 1;
-    nowValue = 0;
-
-    engine._animate(1000);
-
-    expect(engine.renderer.render).not.toHaveBeenCalled();
-  });
-
   it('无渲染器时仍保持循环', () => {
-    const engine = newEngine('panorama');
+    const engine = newEngine('customImage');
     engine.isRunning = true;
 
     engine._animate(1000);

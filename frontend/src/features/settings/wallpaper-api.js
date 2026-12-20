@@ -1,6 +1,5 @@
 import { S } from './wallpaper-state.js';
 import { WallpaperEngine } from './wallpaper-renderers.js';
-import { PanoramaRenderer } from './wallpaper-panorama.js';
 import { wpfilePath, wewpVideoPath, _ensureGlobalDlBar, showGlobalDownloadProgress, hideGlobalDownloadProgress } from './wallpaper-utils.js';
 
 function initWallpaper() {
@@ -48,29 +47,8 @@ function setWallpaperFitMode(mode) {
     if (S.wallpaperEngine) S.wallpaperEngine.wallpaperFitMode = mode;
 }
 
-function setPanoramaTheme(theme) {
-    if (S.wallpaperEngine) S.wallpaperEngine._savedPanoramaTheme = theme;
-    if (S.wallpaperEngine && S.wallpaperEngine.renderer instanceof PanoramaRenderer) {
-        S.wallpaperEngine.renderer.setTheme(theme);
-    }
-}
-
 function onWallpaperBrightnessChange(callback) {
     if (S.wallpaperEngine) S.wallpaperEngine.onBrightnessChange(callback);
-}
-
-function setPanoramaRotationSpeed(speed) {
-    if (S.wallpaperEngine) S.wallpaperEngine._savedRotationSpeed = speed;
-    if (S.wallpaperEngine && S.wallpaperEngine.renderer instanceof PanoramaRenderer) {
-        S.wallpaperEngine.renderer.setRotationSpeed(speed);
-    }
-}
-
-function setPanoramaMouseFollow(enabled) {
-    if (S.wallpaperEngine) S.wallpaperEngine._savedMouseFollow = enabled;
-    if (S.wallpaperEngine && S.wallpaperEngine.renderer instanceof PanoramaRenderer) {
-        S.wallpaperEngine.renderer.setMouseFollow(enabled);
-    }
 }
 
 async function startSceneWallpaper(workshopId) {
@@ -92,4 +70,4 @@ function getWallpaperEngine() {
     return S.wallpaperEngine;
 }
 
-export { wpfilePath, wewpVideoPath, initWallpaper, updateWallpaperTheme, switchWallpaperMode, setCustomWallpaperImage, setCustomWallpaperVideo, setWallpaperOpacity, setWallpaperBlur, setWallpaperFitMode, setPanoramaTheme, onWallpaperBrightnessChange, setPanoramaRotationSpeed, setPanoramaMouseFollow, startSceneWallpaper, stopSceneWallpaper, _ensureGlobalDlBar, showGlobalDownloadProgress, hideGlobalDownloadProgress, getWallpaperEngine };
+export { wpfilePath, wewpVideoPath, initWallpaper, updateWallpaperTheme, switchWallpaperMode, setCustomWallpaperImage, setCustomWallpaperVideo, setWallpaperOpacity, setWallpaperBlur, setWallpaperFitMode, onWallpaperBrightnessChange, startSceneWallpaper, stopSceneWallpaper, _ensureGlobalDlBar, showGlobalDownloadProgress, hideGlobalDownloadProgress, getWallpaperEngine };

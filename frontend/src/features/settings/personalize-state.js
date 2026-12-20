@@ -22,9 +22,6 @@ export const personalizeState = reactive({
   // 窗口大小记忆默认开启，保持 1.7.2 起已有的自动记忆行为
   rememberWindowSize: true,
   startFullscreen: false,
-  panoramaTheme: 'overworld',
-  panoramaSpeed: 5,
-  panoramaFollow: false,
   opacity: 100,
   blur: 0,
   fit: 'cover',

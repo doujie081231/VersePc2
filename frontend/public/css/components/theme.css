@@ -120,10 +120,6 @@
     position: relative;
 }
 
-#wp-preview-panorama {
-    background: linear-gradient(180deg, #5090dc 0%, #64a0e6 30%, #96c87a 55%, #5a9e32 60%, #6e6e6e 80%);
-}
-
 #wp-preview-none {
     background: var(--bg-primary, #0a0a0a);
     border: 1px dashed var(--border, rgba(255,255,255,0.08));
@@ -143,34 +139,6 @@
 }
 
 .wallpaper-option.active .wallpaper-name {
-    color: var(--text-primary);
-}
-
-.panorama-theme-option {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border: 2px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-tertiary);
-    cursor: pointer;
-    transition: border-color 0.2s var(--ease-out-expo), background-color 0.2s var(--ease-out-expo), box-shadow 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
-}
-
-.panorama-theme-option:hover {
-    border-color: var(--accent);
-    background: var(--bg-hover);
-}
-
-.panorama-theme-option.active {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary));
-    box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.panorama-theme-option.active .wallpaper-name {
     color: var(--text-primary);
 }
 
@@ -1133,120 +1101,10 @@ body.game-running:not([data-no-glass]) .sidebar {
     -webkit-backdrop-filter: none !important;
 }
 
-/* 液态玻璃下的可点击卡片：给实色底座，避免选中/悬停时靠半透明背景导致内容全透看不清。
-   版本项、模组项、服务器项等可点击行在液态玻璃模式下保持可读 */
-[data-liquid-glass] .version-item,
-[data-liquid-glass] .mod-item,
-[data-liquid-glass] .mod-version-item,
-[data-liquid-glass] .mod-featured-card,
-[data-liquid-glass] .home-current-version-card,
-[data-liquid-glass] .java-source-item,
-[data-liquid-glass] .loader-option,
-[data-liquid-glass] .custom-select-trigger,
-[data-liquid-glass] .ps-card,
-[data-liquid-glass] .wallpaper-option,
-[data-liquid-glass] .panorama-theme-option {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.62) 0%,
-        rgba(240, 243, 249, 0.52) 100%
-    );
-    backdrop-filter: blur(4px) saturate(1.2);
-    -webkit-backdrop-filter: blur(4px) saturate(1.2);
-}
-[data-liquid-glass] .version-item:hover,
-[data-liquid-glass] .mod-item:hover,
-[data-liquid-glass] .mod-version-item:hover,
-[data-liquid-glass] .mod-featured-card:hover,
-[data-liquid-glass] .home-current-version-card:hover,
-[data-liquid-glass] .java-source-item:hover,
-[data-liquid-glass] .loader-option:hover,
-[data-liquid-glass] .ps-card:hover,
-[data-liquid-glass] .wallpaper-option:hover,
-[data-liquid-glass] .panorama-theme-option:hover {
-    background: var(--bg-hover);
-}
-[data-liquid-glass] .version-item.selected,
-[data-liquid-glass] .mod-item.selected,
-[data-liquid-glass] .loader-option.selected,
-[data-liquid-glass] .wallpaper-option.active,
-[data-liquid-glass] .panorama-theme-option.active,
-[data-liquid-glass] .theme-option.active {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.78) 0%,
-        rgba(240, 243, 249, 0.66) 100%
-    );
-}
-
 /* 液态玻璃下：壁纸/全景选项使用固定浅色玻璃，文字用深色；主题选项跟随当前主题文字色。
    选中态统一深色，避免白字压在浅色玻璃上 */
 [data-liquid-glass] .theme-option .theme-name {
     color: var(--text-secondary);
-    text-shadow: none;
-}
-[data-liquid-glass] .wallpaper-option .wallpaper-name,
-[data-liquid-glass] .panorama-theme-option .wallpaper-name {
-    color: #14171d;
-    text-shadow: none;
-}
-[data-liquid-glass] .theme-option.active .theme-name,
-[data-liquid-glass] .wallpaper-option.active .wallpaper-name,
-[data-liquid-glass] .panorama-theme-option.active .wallpaper-name {
-    color: #14171d;
-    text-shadow: none;
-}
-
-/* 深色主题 / 深色壁纸下的可点击卡片：实深色底座保底可读 */
-html[data-theme="dark"][data-liquid-glass] .version-item,
-html[data-theme="dark"][data-liquid-glass] .mod-item,
-html[data-theme="dark"][data-liquid-glass] .mod-version-item,
-html[data-theme="dark"][data-liquid-glass] .mod-featured-card,
-html[data-theme="dark"][data-liquid-glass] .home-current-version-card,
-html[data-theme="dark"][data-liquid-glass] .java-source-item,
-html[data-theme="dark"][data-liquid-glass] .loader-option,
-html[data-theme="dark"][data-liquid-glass] .ps-card,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option {
-    background: linear-gradient(
-        180deg,
-        rgba(30, 31, 36, 0.72) 0%,
-        rgba(24, 25, 30, 0.6) 100%
-    );
-}
-html[data-theme="dark"][data-liquid-glass] .version-item:hover,
-html[data-theme="dark"][data-liquid-glass] .mod-item:hover,
-html[data-theme="dark"][data-liquid-glass] .mod-version-item:hover,
-html[data-theme="dark"][data-liquid-glass] .mod-featured-card:hover,
-html[data-theme="dark"][data-liquid-glass] .home-current-version-card:hover,
-html[data-theme="dark"][data-liquid-glass] .java-source-item:hover,
-html[data-theme="dark"][data-liquid-glass] .loader-option:hover,
-html[data-theme="dark"][data-liquid-glass] .ps-card:hover,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option:hover,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-html[data-theme="dark"][data-liquid-glass] .version-item.selected,
-html[data-theme="dark"][data-liquid-glass] .mod-item.selected,
-html[data-theme="dark"][data-liquid-glass] .loader-option.selected,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option.active,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option.active,
-html[data-theme="dark"][data-liquid-glass] .theme-option.active {
-    background: linear-gradient(
-        180deg,
-        rgba(40, 42, 48, 0.82) 0%,
-        rgba(28, 29, 34, 0.7) 100%
-    );
-}
-
-/* 深色主题 + 液态玻璃：卡片本身是深色玻璃，硬编码的深色文字会看不清，
-   统一改用当前主题文字色（含选中态） */
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option .wallpaper-name,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option .wallpaper-name,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option.active .wallpaper-name,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option.active .wallpaper-name,
-html[data-theme="dark"][data-liquid-glass] .theme-option.active .theme-name {
-    color: var(--text-primary);
     text-shadow: none;
 }
 
@@ -1527,10 +1385,6 @@ html[data-liquid-glass] .floating-window-controls::after {
     position: relative;
 }
 
-#wp-preview-panorama {
-    background: linear-gradient(180deg, #5090dc 0%, #64a0e6 30%, #96c87a 55%, #5a9e32 60%, #6e6e6e 80%);
-}
-
 #wp-preview-none {
     background: var(--bg-primary, #0a0a0a);
     border: 1px dashed var(--border, rgba(255,255,255,0.08));
@@ -1550,34 +1404,6 @@ html[data-liquid-glass] .floating-window-controls::after {
 }
 
 .wallpaper-option.active .wallpaper-name {
-    color: var(--text-primary);
-}
-
-.panorama-theme-option {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border: 2px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-tertiary);
-    cursor: pointer;
-    transition: border-color 0.2s var(--ease-out-expo), background-color 0.2s var(--ease-out-expo), box-shadow 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
-}
-
-.panorama-theme-option:hover {
-    border-color: var(--accent);
-    background: var(--bg-hover);
-}
-
-.panorama-theme-option.active {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary));
-    box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.panorama-theme-option.active .wallpaper-name {
     color: var(--text-primary);
 }
 
@@ -2529,110 +2355,11 @@ body.game-running:not([data-no-glass]) .sidebar {
     -webkit-backdrop-filter: none !important;
 }
 
-/* 液态玻璃下的可点击卡片：给实色底座，避免选中/悬停时靠半透明背景导致内容全透看不清。
-   版本项、模组项、服务器项等可点击行在液态玻璃模式下保持可读 */
-[data-liquid-glass] .version-item,
-[data-liquid-glass] .mod-item,
-[data-liquid-glass] .mod-version-item,
-[data-liquid-glass] .mod-featured-card,
-[data-liquid-glass] .home-current-version-card,
-[data-liquid-glass] .java-source-item,
-[data-liquid-glass] .loader-option,
-[data-liquid-glass] .custom-select-trigger,
-[data-liquid-glass] .ps-card,
-[data-liquid-glass] .wallpaper-option,
-[data-liquid-glass] .panorama-theme-option {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.62) 0%,
-        rgba(240, 243, 249, 0.52) 100%
-    );
-    backdrop-filter: blur(4px) saturate(1.2);
-    -webkit-backdrop-filter: blur(4px) saturate(1.2);
-}
-[data-liquid-glass] .version-item:hover,
-[data-liquid-glass] .mod-item:hover,
-[data-liquid-glass] .mod-version-item:hover,
-[data-liquid-glass] .mod-featured-card:hover,
-[data-liquid-glass] .home-current-version-card:hover,
-[data-liquid-glass] .java-source-item:hover,
-[data-liquid-glass] .loader-option:hover,
-[data-liquid-glass] .ps-card:hover,
-[data-liquid-glass] .wallpaper-option:hover,
-[data-liquid-glass] .panorama-theme-option:hover {
-    background: var(--bg-hover);
-}
-[data-liquid-glass] .version-item.selected,
-[data-liquid-glass] .mod-item.selected,
-[data-liquid-glass] .loader-option.selected,
-[data-liquid-glass] .wallpaper-option.active,
-[data-liquid-glass] .panorama-theme-option.active,
-[data-liquid-glass] .theme-option.active {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.78) 0%,
-        rgba(240, 243, 249, 0.66) 100%
-    );
-}
-
 /* 液态玻璃下：壁纸/全景选项使用固定浅色玻璃，文字用深色；主题选项跟随当前主题文字色。
    选中态统一深色，避免白字压在浅色玻璃上 */
 [data-liquid-glass] .theme-option .theme-name {
     color: var(--text-secondary);
     text-shadow: none;
-}
-[data-liquid-glass] .wallpaper-option .wallpaper-name,
-[data-liquid-glass] .panorama-theme-option .wallpaper-name {
-    color: #14171d;
-    text-shadow: none;
-}
-[data-liquid-glass] .theme-option.active .theme-name,
-[data-liquid-glass] .wallpaper-option.active .wallpaper-name,
-[data-liquid-glass] .panorama-theme-option.active .wallpaper-name {
-    color: #14171d;
-    text-shadow: none;
-}
-
-/* 深色主题 / 深色壁纸下的可点击卡片：实深色底座保底可读 */
-html[data-theme="dark"][data-liquid-glass] .version-item,
-html[data-theme="dark"][data-liquid-glass] .mod-item,
-html[data-theme="dark"][data-liquid-glass] .mod-version-item,
-html[data-theme="dark"][data-liquid-glass] .mod-featured-card,
-html[data-theme="dark"][data-liquid-glass] .home-current-version-card,
-html[data-theme="dark"][data-liquid-glass] .java-source-item,
-html[data-theme="dark"][data-liquid-glass] .loader-option,
-html[data-theme="dark"][data-liquid-glass] .ps-card,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option {
-    background: linear-gradient(
-        180deg,
-        rgba(30, 31, 36, 0.72) 0%,
-        rgba(24, 25, 30, 0.6) 100%
-    );
-}
-html[data-theme="dark"][data-liquid-glass] .version-item:hover,
-html[data-theme="dark"][data-liquid-glass] .mod-item:hover,
-html[data-theme="dark"][data-liquid-glass] .mod-version-item:hover,
-html[data-theme="dark"][data-liquid-glass] .mod-featured-card:hover,
-html[data-theme="dark"][data-liquid-glass] .home-current-version-card:hover,
-html[data-theme="dark"][data-liquid-glass] .java-source-item:hover,
-html[data-theme="dark"][data-liquid-glass] .loader-option:hover,
-html[data-theme="dark"][data-liquid-glass] .ps-card:hover,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option:hover,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-html[data-theme="dark"][data-liquid-glass] .version-item.selected,
-html[data-theme="dark"][data-liquid-glass] .mod-item.selected,
-html[data-theme="dark"][data-liquid-glass] .loader-option.selected,
-html[data-theme="dark"][data-liquid-glass] .wallpaper-option.active,
-html[data-theme="dark"][data-liquid-glass] .panorama-theme-option.active,
-html[data-theme="dark"][data-liquid-glass] .theme-option.active {
-    background: linear-gradient(
-        180deg,
-        rgba(40, 42, 48, 0.82) 0%,
-        rgba(28, 29, 34, 0.7) 100%
-    );
 }
 
 .color-picker-row {
@@ -2789,7 +2516,6 @@ html[data-liquid-glass] .floating-window-controls::after {
         linear-gradient(180deg, rgba(18, 20, 26, 0.30) 0%, rgba(18, 20, 26, 0.20) 100%),
         rgba(var(--liquid-rgb), var(--liquid-alpha));
 }
-
 
 /* ��������Ӧ���뾶�沣���ߴ磨--glass-glare-size�������ĸ��� */
 html[data-liquid-glass] #app .card::before,

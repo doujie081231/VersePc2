@@ -241,8 +241,8 @@ async function init() {
   setProgress(90, '正在初始化壁纸...');
   cacheCommonElements();
   initWallpaperAutoAdapt();
-  // 壁纸引擎（three.bundle.js 约 2MB）改为窗口出现后再后台加载，
-  // 避免大脚本下载+解析阻塞主线程、拖慢窗口出现。窗口先出来，壁纸稍后淡入。
+  // 壁纸引擎改为窗口出现后再后台初始化，避免初始化阻塞主线程、拖慢窗口出现。
+  // 窗口先出来，壁纸稍后淡入。
   _mark('wallpaper.dispatch');
 
   // 阶段5：Java 检测 + 游戏状态
@@ -278,7 +278,7 @@ async function init() {
     try { splashOverlay.remove(); } catch (err) {}
   }
 
-  // 窗口已出现，后台加载壁纸引擎（three.bundle.js 约 2MB），不阻塞任何交互
+  // 窗口已出现，后台初始化壁纸引擎，不阻塞任何交互
   if (typeof initWallpaper === 'function') {
     setTimeout(() => { try { backgroundLoadWallpaper(); } catch (e) {} }, 0);
   }
