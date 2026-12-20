@@ -428,7 +428,16 @@ async fn handle_launch(app: &AppHandle, body: &Option<Value>) -> ApiResult {
 /// 启动前确保微软账号令牌可用。
 /// tokenExpiresAt 距当前不足 5 分钟（或缺失/已过期）时，用保存的 refreshToken 走完整
 /// OAuth → XBL/XSTS → Minecraft 链路刷新，并写回 accounts.json。
-async fn ensure_fresh_account(account: Value) -> Result<Value, (String, bool)> {
+pub(crate) async fn ensure_fresh_account(account: Value) -> Result<Value, (String, bool)> {
+    refresh_account_if_needed(account, false).await
+}
+
+/// 强制用 refreshToken 续期一次（Mojang 接口返回 401 后重试用）
+pub(crate) async fn force_refresh_account(account: Value) -> Result<Value, (String, bool)> {
+    refresh_account_if_needed(account, true).await
+}
+
+async fn refresh_account_if_needed(account: Value, force: bool) -> Result<Value, (String, bool)> {
     if utils::get_str(&account, "type") != "microsoft" {
         return Ok(account);
     }
@@ -440,7 +449,7 @@ async fn ensure_fresh_account(account: Value) -> Result<Value, (String, bool)> {
         .get("tokenExpiresAt")
         .and_then(|v| v.as_u64())
         .unwrap_or(0);
-    if expires_at > 0 && expires_at > now + 5 * 60 * 1000 {
+    if !force && expires_at > 0 && expires_at > now + 5 * 60 * 1000 {
         return Ok(account);
     }
 

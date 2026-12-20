@@ -213,10 +213,15 @@ pub(super) async fn handle_ms_skins_apply(body: &Option<Value>) -> ApiResult {
         .and_then(|arr| arr.iter().find(|a| utils::get_str(a, "id") == account_id))
         .cloned();
 
-    let account = match account {
+    let mut account = match account {
         Some(a) => a,
         None => return ApiResult::err(404, "Account not found"),
     };
+
+    // 令牌过期时先用 refreshToken 静默续期（参考 PCL2：自动续期，不打断用户）
+    if let Ok(fresh) = crate::api::launch::ensure_fresh_account(account.clone()).await {
+        account = fresh;
+    }
 
     let encrypted_token = utils::get_str(&account, "accessToken");
     if encrypted_token.is_empty() || encrypted_token == "0" {
@@ -256,7 +261,17 @@ pub(super) async fn handle_ms_skins_apply(body: &Option<Value>) -> ApiResult {
     };
 
     // 上传到 Mojang
-    let upload = upload_skin_to_mojang(&access_token, &skin_buf, variant).await;
+    let mut upload = upload_skin_to_mojang(&access_token, &skin_buf, variant).await;
+    // 401 时强制续期并重试一次：access token 可能恰好在请求瞬间过期，
+    // 这时能靠 refreshToken 自动恢复，不该直接让用户重新登录
+    if matches!(upload, UploadResult::Unauthorized)
+        && let Ok(fresh) = crate::api::launch::force_refresh_account(account.clone()).await
+    {
+        let token = auth::token::decrypt_account_token(&utils::get_str(&fresh, "accessToken"));
+        if !token.is_empty() && !token.starts_with("enc:") {
+            upload = upload_skin_to_mojang(&token, &skin_buf, variant).await;
+        }
+    }
 
     match upload {
         UploadResult::Success(new_skin_url) => {
