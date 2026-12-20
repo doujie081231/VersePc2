@@ -12,11 +12,14 @@
  */
 
 import { gameStore } from '../../core/game-store.js';
+import { API } from '../../core/api.js';
+import { appState } from '../../core/app-state.js';
 
 import { loadAccounts } from '../../features/accounts/accounts-list.js';
 import { updateGameStatus, stopGameInstance } from '../../features/launch/launch.js';
 import { loadVersions } from '../../features/versions/versions-list.js';
 import { navigateToPage } from '../../core/navigation.js';
+import { createPvpSkinViewer } from '../../features/home/pvp-skin-viewer.js';
 import {
   loadHomeLayout,
   saveHomeLayout,
@@ -51,11 +54,29 @@ const PageHome = {
       _boundNav: {},
       optionalWidgets: OPTIONAL_WIDGETS,
       iconPath: (id) => (WIDGETS[id] && WIDGETS[id].icon) || null,
-      _draftChanged: {}
+      _draftChanged: {},
+      // 主页模式：'fancy' = 默认模式（Laby Launcher 风格），'simple' = 简洁模式（原主页）
+      homeMode: 'fancy',
+      // 默认模式层当前是否显示（离开主页时隐藏，回来后按 homeMode 恢复）
+      fancyVisible: false,
+      pvpAccountName: '玩家',
+      pvpVersionLabel: '未选择版本',
+      pvpVersionName: '游戏',
+      pvpVersionSub: 'VersePC2',
+      pvpAvatarUrl: 'img/icon.png',
+      pvpAccounts: []
     };
   },
   template: `
-    <div class="home-page" :class="{ 'home-layout-pending': !layoutReady, 'home-editing': editingLayout }" ref="homePage">
+    <div class="home-page" :class="{ 'home-layout-pending': !layoutReady, 'home-editing': editingLayout, 'home-fancy': fancyVisible }" ref="homePage">
+      <!-- 顶部：简洁模式 / 默认模式切换按钮 -->
+      <button type="button" class="home-pvp-toggle"
+              @click.stop="toggleHomeMode"
+              title="切换到默认模式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>默认模式</span>
+      </button>
+
       <!-- 软件名称（编辑模式下按住拖动，点击回主页） -->
       <div class="home-page-title topbar-title" ref="titleEl" data-widget="title"
            :title="editingLayout ? '拖动调整位置' : '点击回主页'">
@@ -190,6 +211,64 @@ const PageHome = {
           </button>
         </div>
       </div>
+
+      <!-- 默认模式主页：Laby Launcher 风格（Teleport 到 body，铺满整个窗口） -->
+      <Teleport to="body">
+      <div v-if="fancyVisible" class="home-pvp-layer" ref="pvpLayer">
+        <div class="pvp-body">
+
+          <!-- 中间主舞台：3D 人物 + 启动按钮 + 快捷栏 -->
+          <main class="pvp-stage" ref="pvpStage">
+            <canvas ref="pvpModelCanvas" class="home-pvp-model-canvas"></canvas>
+
+            <!-- 模式切换：浮在模型区左上角，不再占用顶栏 -->
+            <button type="button" class="home-pvp-toggle pvp-stage-mode-btn"
+                    @click.stop="toggleHomeMode" title="切换到简洁模式">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></svg>
+              <span>简洁模式</span>
+            </button>
+
+            <div class="pvp-character-name">{{ pvpAccountName }}</div>
+
+            <div class="pvp-launch-dock">
+              <div class="pvp-launch-box">
+                <span class="pvp-launch-mode">默认</span>
+                <button type="button" class="pvp-launch-btn" @click.stop="pvpLaunch">
+                  <svg class="pvp-launch-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 21 12 6 21 6 3"/></svg>
+                  <span class="pvp-launch-text">
+                    <strong>启动 {{ pvpVersionName }}</strong>
+                    <small>{{ pvpVersionSub }}</small>
+                  </span>
+                </button>
+                <button type="button" class="pvp-swap-btn" @click.stop="pvpSwitchVersion" title="切换版本">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2 21 6l-4 4"/><path d="M3 6h18"/><path d="M7 22 3 18l4-4"/><path d="M21 18H3"/></svg>
+                </button>
+              </div>
+            </div>
+          </main>
+
+          <!-- 右侧：消息卡片（贴在右下角） -->
+          <aside class="pvp-right">
+            <section class="pvp-panel pvp-panel-news">
+              <div class="pvp-panel-head">
+                <span>消息</span>
+                <button type="button" class="pvp-panel-more" @click.stop="pvpGo('community')">查看全部</button>
+              </div>
+              <button type="button" class="pvp-news-card" @click.stop="pvpGo('community')">
+                <div class="pvp-news-thumb">
+                  <span class="pvp-news-thumb-title">VersePC2</span>
+                  <span class="pvp-news-thumb-sub">通知</span>
+                </div>
+                <div class="pvp-news-body">
+                  <div class="pvp-news-title">暂无新消息</div>
+                  <div class="pvp-news-text">更新公告、活动与反馈回复会显示在这里。</div>
+                </div>
+              </button>
+            </section>
+          </aside>
+        </div>
+      </div>
+      </Teleport>
     </div>
   `,
   computed: {
@@ -204,6 +283,178 @@ const PageHome = {
     }
   },
   methods: {
+    // ── 主页模式：默认模式（Laby Launcher 风格）/ 简洁模式（原主页） ──
+    setPvpBodyClass(on) {
+      try { document.body.classList.toggle('home-fancy-active', !!on); } catch (e) {}
+    },
+    toggleHomeMode() {
+      if (this.editingLayout) return;
+      this.applyHomeMode(this.homeMode === 'fancy' ? 'simple' : 'fancy');
+    },
+    applyHomeMode(mode) {
+      const next = mode === 'simple' ? 'simple' : 'fancy';
+      this.homeMode = next;
+      try { localStorage.setItem('versepc_home_mode', next); } catch (e) {}
+      if (next === 'fancy') {
+        this.fancyVisible = true;
+        this.startPvpMode();
+      } else {
+        this.stopPvpMode();
+        this.fancyVisible = false;
+        this.$nextTick(() => { this.applyLayout(); });
+      }
+    },
+    updatePvpLabels() {
+      const id = appState.currentLaunchVersionId || '';
+      if (!id) {
+        this.pvpVersionLabel = '未选择版本';
+        this.pvpVersionName = '游戏';
+        this.pvpVersionSub = '未选择版本';
+        return;
+      }
+      const v = (appState.installedVersions || []).find((x) => x.id === id);
+      if (!v) {
+        this.pvpVersionLabel = id;
+        this.pvpVersionName = id;
+        this.pvpVersionSub = 'VersePC2';
+        return;
+      }
+      const name = v.customName || v.id;
+      let loader = '';
+      if (v.isModpack) loader = v.modpackLoader || '整合包';
+      else if (v.isFabric) loader = 'Fabric';
+      else if (v.isForge) loader = 'Forge';
+      else if (v.isNeoForge) loader = 'NeoForge';
+      this.pvpVersionLabel = loader ? `${name} · ${loader}` : name;
+      this.pvpVersionName = name;
+      this.pvpVersionSub = loader ? `VersePC2 · ${loader}` : 'VersePC2 · 原版';
+    },
+    async resolvePvpAccountSkin() {
+      let accounts = [];
+      try {
+        const res = await API.getAccounts();
+        accounts = Array.isArray(res) ? res : (res && res.accounts) || [];
+      } catch (e) {}
+      let settings = {};
+      try { settings = (await API.getSettings()) || {}; } catch (e) {}
+      const selectedId = settings.selectedAccount || localStorage.getItem('versepc_selected_account') || '';
+      const acc = accounts.find((a) => a.id === selectedId) || accounts[0] || null;
+      // 右侧面板账户列表（仿 Laby Launcher 好友列表样式）
+      this.pvpAccounts = accounts.map((a) => {
+        const aUuid = (a.uuid || '').replace(/-/g, '');
+        const offline = a.type === 'offline' && !a.serverUrl ? '&offline=1' : '';
+        const avatar = aUuid
+          ? `/api/avatar?uuid=${aUuid}${a.serverUrl ? '&serverUrl=' + encodeURIComponent(a.serverUrl) : ''}${a.username ? '&username=' + encodeURIComponent(a.username) : ''}${offline}`
+          : 'img/icon.png';
+        const typeLabel = a.type === 'microsoft' ? '正版账户' : a.type === 'thirdparty' ? '外置登录' : '离线账户';
+        const active = acc && a.id === acc.id;
+        return {
+          id: a.id || a.username || String(Math.random()),
+          username: a.username || '玩家',
+          avatar,
+          active: !!active,
+          sub: active ? `当前使用 · ${typeLabel}` : typeLabel,
+        };
+      });
+      if (!acc) {
+        this.pvpAvatarUrl = 'img/icon.png';
+        return { username: '未登录', skinUrl: 'img/steve_skin.png', model: 'default' };
+      }
+
+      const username = acc.username || '玩家';
+      this.pvpAccountName = username;
+      this.pvpAvatarUrl = this.pvpAccounts.find((x) => x.id === (acc.id || acc.username))?.avatar || 'img/icon.png';
+      const uuid = (acc.uuid || '').replace(/-/g, '');
+      let model = String(acc.skinModel || '').toLowerCase() === 'slim' ? 'slim' : 'default';
+      let skinUrl = '';
+      if (uuid) {
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          try {
+            const r = await window.__TAURI__.core.invoke('get_skin_texture', {
+              uuid,
+              serverUrl: acc.serverUrl || undefined,
+              username: acc.username || undefined,
+            });
+            if (r && r.success && r.data_url) {
+              skinUrl = r.data_url;
+              if (r.model === 'slim' || r.model === 'default') model = r.model;
+            }
+          } catch (e) {}
+        }
+        if (!skinUrl) {
+          skinUrl = `/api/skin-texture?uuid=${uuid}`
+            + (acc.serverUrl ? '&serverUrl=' + encodeURIComponent(acc.serverUrl) : '')
+            + (acc.username ? '&username=' + encodeURIComponent(acc.username) : '');
+        }
+      }
+      if (!skinUrl) skinUrl = model === 'slim' ? 'img/skin_alex.png' : 'img/steve_skin.png';
+      return { username, skinUrl, model };
+    },
+    async startPvpMode() {
+      this.updatePvpLabels();
+      this.setPvpBodyClass(true);
+      const gen = (this._pvpGen = (this._pvpGen || 0) + 1);
+      await this.$nextTick();
+      if (!this.fancyVisible || !this.$refs.pvpLayer || !this.$refs.pvpModelCanvas) return;
+      if (this._pvpViewer) return;
+      const stage = this.$refs.pvpStage || this.$refs.pvpLayer;
+      try {
+        const account = await this.resolvePvpAccountSkin();
+        if (gen !== this._pvpGen || !this.fancyVisible || this._pvpViewer) return;
+        const viewer = await createPvpSkinViewer(this.$refs.pvpModelCanvas, stage, {
+          skin: account.skinUrl,
+          name: account.username,
+          model: account.model,
+        });
+        if (gen !== this._pvpGen || !this.fancyVisible) {
+          try { viewer.dispose(); } catch (e) {}
+          return;
+        }
+        this._pvpViewer = viewer;
+      } catch (e) {
+        console.error('[PageHome] 3D viewer init failed:', e);
+        if (gen === this._pvpGen && this.fancyVisible && !this._pvpViewer) {
+          try {
+            const viewer = await createPvpSkinViewer(this.$refs.pvpModelCanvas, stage, {
+              skin: 'img/steve_skin.png',
+              name: '玩家',
+              model: 'default',
+            });
+            if (gen !== this._pvpGen || !this.fancyVisible) {
+              try { viewer.dispose(); } catch (e2) {}
+              return;
+            }
+            this._pvpViewer = viewer;
+          } catch (e2) {
+            console.error('[PageHome] 3D fallback viewer init failed:', e2);
+          }
+        }
+      }
+    },
+    stopPvpMode() {
+      this.setPvpBodyClass(false);
+      this._pvpGen = (this._pvpGen || 0) + 1;
+      if (this._pvpViewer) {
+        try { this._pvpViewer.dispose(); } catch (e) {}
+        this._pvpViewer = null;
+      }
+    },
+    pvpLaunch() {
+      const btn = document.getElementById('home-launch-btn');
+      if (btn) btn.click();
+    },
+    pvpSwitchVersion() {
+      if (typeof navigateToPage === 'function') navigateToPage('installed-versions');
+    },
+    pvpOpenAccounts() {
+      if (typeof navigateToPage === 'function') navigateToPage('accounts');
+    },
+    pvpOpenSettings() {
+      if (typeof navigateToPage === 'function') navigateToPage('settings-launch');
+    },
+    pvpGo(page) {
+      if (typeof navigateToPage === 'function') navigateToPage(page);
+    },
     widgetByKey(key) {
       // 核心控件用 ref 拿（它们不是 v-for 生成的）
       const fixed = {
@@ -573,7 +824,21 @@ const PageHome = {
       // 页面从隐藏变为可见后重新应用布局：切页返回时页面尺寸可能刚恢复，
       // 必须等可见尺寸稳定后再按持久化位置收敛控件，避免控件停在左上角。
       window.addEventListener('versepc-page-shown', function (e) {
-        if (!e || !e.detail || e.detail.pageId !== 'page-home' || self.editingLayout) return;
+        if (!e || !e.detail) return;
+        if (e.detail.pageId !== 'page-home') {
+          // 离开主页时关闭全屏层（只隐藏，模式偏好保留）
+          if (self.fancyVisible) {
+            self.fancyVisible = false;
+            self.stopPvpMode();
+          }
+          return;
+        }
+        self.updatePvpLabels();
+        // 回到主页：按保存的模式偏好恢复显示
+        if (self.homeMode === 'fancy' && !self.fancyVisible) {
+          self.applyHomeMode('fancy');
+        }
+        if (self.editingLayout) return;
         requestAnimationFrame(function () {
           self.applyLayout();
           self.syncRunningCard();
@@ -621,6 +886,7 @@ const PageHome = {
     }
   },
   beforeUnmount() {
+    this.stopPvpMode();
     if (typeof this._offLayoutChange === 'function') { this._offLayoutChange(); this._offLayoutChange = null; }
     if (typeof this._offRequest === 'function') { this._offRequest(); this._offRequest = null; }
     if (this._layoutObserver) {
@@ -641,7 +907,7 @@ const PageHome = {
       }
       // 刷新账户显示（含头像加载）和版本列表（含主页版本卡片渲染）
       loadAccounts().catch(function (e) { console.error('[PageHome] loadAccounts error:', e); });
-      loadVersions().catch(function (e) { console.error('[PageHome] loadVersions error:', e); });
+      loadVersions().then(function () { self.updatePvpLabels(); }).catch(function (e) { console.error('[PageHome] loadVersions error:', e); });
       // 拉取一次运行中游戏状态，让主页启动任务卡片尽快显示
       if (typeof updateGameStatus === 'function') {
         updateGameStatus().catch(function (e) { console.error('[PageHome] updateGameStatus error:', e); });
@@ -664,6 +930,18 @@ const PageHome = {
       // 运行卡片由 v-if 延迟挂载，轮询检测其出现并应用布局
       self.syncRunningCard();
       self._runningTimer = setInterval(function () { self.syncRunningCard(); }, 1200);
+
+      // 主页模式：默认使用「默认模式」（Laby Launcher 风格），用户可切到简洁模式
+      let mode = 'fancy';
+      try {
+        const stored = localStorage.getItem('versepc_home_mode');
+        if (stored === 'simple' || stored === 'fancy') mode = stored;
+        else if (localStorage.getItem('versepc_home_pvp_mode') === '0') mode = 'simple';
+      } catch (e) {}
+      self.homeMode = mode;
+      if (mode === 'fancy') {
+        self.$nextTick(function () { self.applyHomeMode('fancy'); });
+      }
     };
     requestAnimationFrame(function () { setTimeout(init, 50); });
   }

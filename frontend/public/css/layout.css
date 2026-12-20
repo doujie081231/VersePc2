@@ -164,6 +164,15 @@ body:has(.modal[data-state="open"]) .sidebar-overlay {
     padding-top: 12px;
 }
 
+/* 左下角软件图标（原反馈入口） */
+.sidebar-brand-img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    border-radius: 6px;
+    display: block;
+}
+
 .sidebar-footer::before {
     content: '';
     position: absolute;

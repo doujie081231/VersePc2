@@ -1,0 +1,692 @@
+/* home-pvp.css — 主页「默认模式」（Laby Launcher 风格主页）
+ * 顶部「简洁模式」按钮可切回原主页；简洁模式下的「默认模式」按钮可切回本页。
+ * 配色全部走主题变量，跟随深色 / 浅色 / 自定义主题色。
+ */
+
+/* 简洁模式主页上的「默认模式」切换按钮 */
+.home-pvp-toggle {
+    position: absolute;
+    top: 12px;
+    left: 20px;
+    z-index: 80;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 14px 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+    background: var(--bg-card-glass, rgba(24, 24, 24, 0.7));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--text-primary, #f0f0f0);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+.home-pvp-toggle svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+}
+.home-pvp-toggle:hover {
+    border-color: rgba(var(--accent-rgb, 59, 130, 246), 0.55);
+    background: var(--bg-hover, rgba(255, 255, 255, 0.12));
+}
+.home-pvp-toggle:active {
+    transform: scale(0.96);
+}
+
+/* 默认模式下隐藏简洁主页的全部控件 */
+.home-page.home-fancy > * {
+    display: none !important;
+}
+
+/* 默认模式下侧边栏、顶部拖拽区与窗口按钮保持启动器原样，不再隐藏 */
+
+/* 全窗口外壳：透明，直接露出启动器自己的壁纸（含 MC 全景壁纸）；
+   从侧边栏右侧开始铺，不覆盖侧栏与顶部窗口按钮 */
+.home-pvp-layer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 99996;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: transparent;
+    color: var(--text-primary, #f0f0f0);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    animation: homePvpFadeIn 0.22s ease both;
+}
+
+/* 经典侧边栏：页面让出侧栏宽度；收起时延伸到最左 */
+body.classic-nav .home-pvp-layer {
+    left: var(--classic-sidebar-width, 80px);
+}
+body.classic-nav.classic-sidebar-collapsed .home-pvp-layer {
+    left: 0;
+}
+
+/* 侧栏与悬浮按钮始终压在主页之上，保持原有交互 */
+body.home-fancy-active .sidebar,
+body.home-fancy-active .sidebar-toggle-fab,
+body.home-fancy-active .sidebar-hover-zone {
+    z-index: 100001;
+}
+@keyframes homePvpFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ===== 顶栏 ===== */
+.pvp-topbar {
+    flex: 0 0 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 150px 0 10px;
+    background: var(--bg-primary, #0a0a0a);
+    border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+    -webkit-app-region: drag;
+}
+.pvp-topbar-left,
+.pvp-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    -webkit-app-region: no-drag;
+}
+.pvp-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    background: var(--bg-card, #181818);
+    color: var(--text-primary, #f0f0f0);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.pvp-mode-btn svg {
+    width: 13px;
+    height: 13px;
+}
+.pvp-mode-btn:hover {
+    background: var(--bg-hover, #242424);
+    border-color: rgba(var(--accent-rgb, 255, 255, 255), 0.45);
+}
+.pvp-topbar-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary, #a0a0a0);
+}
+.pvp-bell-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #a0a0a0);
+    cursor: pointer;
+}
+.pvp-bell-btn:hover {
+    background: var(--bg-hover, #242424);
+    color: var(--text-primary, #f0f0f0);
+}
+.pvp-bell-btn svg {
+    width: 15px;
+    height: 15px;
+}
+.pvp-bell-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 12px;
+    height: 12px;
+    padding: 0 2px;
+    border-radius: 999px;
+    background: var(--accent, #ffffff);
+    color: var(--accent-text, #0a0a0a);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 12px;
+    text-align: center;
+}
+.pvp-profile-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px 0 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    background: var(--bg-card, #181818);
+    color: var(--text-primary, #f0f0f0);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pvp-profile-pill:hover {
+    background: var(--bg-hover, #242424);
+    border-color: rgba(var(--accent-rgb, 255, 255, 255), 0.45);
+}
+.pvp-profile-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    background: var(--bg-tertiary, #1c1c1c);
+}
+.pvp-profile-name {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ===== 主体 ===== */
+.pvp-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+}
+
+/* 左侧导航栏 */
+.pvp-sidebar {
+    flex: 0 0 68px;
+    width: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 10px;
+    background: var(--bg-secondary, #141414);
+    border-right: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+    overflow: hidden;
+}
+.pvp-nav-item {
+    flex: 0 0 auto;
+    width: 56px;
+    padding: 6px 0 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    color: var(--text-secondary, #a0a0a0);
+    font-size: 9px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pvp-nav-item svg {
+    width: 18px;
+    height: 18px;
+}
+.pvp-nav-item:hover {
+    background: var(--bg-hover, #242424);
+    color: var(--text-primary, #f0f0f0);
+}
+.pvp-nav-item.is-active {
+    background: rgba(var(--accent-rgb, 255, 255, 255), 0.12);
+    color: var(--text-primary, #f0f0f0);
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb, 255, 255, 255), 0.28);
+}
+.pvp-sidebar-spacer {
+    flex: 1;
+}
+.pvp-sidebar-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    overflow: hidden;
+    opacity: 0.9;
+}
+.pvp-sidebar-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* 中间主舞台：人物背后不再垫任何底色，只放 3D 人物（背景由原版全景图提供） */
+.pvp-stage {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    background: transparent;
+}
+.home-pvp-model-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+    background: transparent;
+}
+.home-pvp-model-canvas.is-dragging {
+    cursor: grabbing;
+}
+
+/* 模型区右上角的模式切换按钮（避开窗口控制按钮，不占顶栏） */
+.pvp-stage-mode-btn {
+    z-index: 8;
+    top: 54px;
+    right: 16px;
+    left: auto;
+}
+
+/* 人物头顶名字（像素字体风格） */
+.pvp-character-name {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    font-family: "Minecraft", "Courier New", monospace;
+    font-size: clamp(20px, 2.6vw, 32px);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-primary, #f0f0f0);
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+}
+
+/* 启动按钮 + QUICK PLAY 快捷栏 */
+.pvp-launch-dock {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 24px);
+}
+.pvp-launch-box {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
+}
+.pvp-launch-mode {
+    position: absolute;
+    top: -20px;
+    right: 0;
+    padding: 2px 9px;
+    border-radius: 4px 4px 0 0;
+    background: var(--bg-card-glass, rgba(24, 24, 24, 0.7));
+    color: var(--text-secondary, #a0a0a0);
+    font-size: 10px;
+    font-weight: 700;
+}
+.pvp-launch-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 232px;
+    height: 56px;
+    padding: 0 22px;
+    border-radius: 6px 0 0 6px;
+    border: 1px solid transparent;
+    border-right: none;
+    background: var(--accent, #ffffff);
+    color: var(--accent-text, #0a0a0a);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+    transition: filter 0.15s ease, transform 0.1s ease;
+}
+.pvp-launch-btn:hover {
+    filter: brightness(1.06);
+}
+.pvp-launch-btn:active {
+    transform: translateY(1px);
+}
+.pvp-launch-play {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    color: var(--accent-text, #0a0a0a);
+}
+.pvp-launch-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.pvp-launch-text strong {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--accent-text, #0a0a0a);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 190px;
+}
+.pvp-launch-text small {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent-text, #0a0a0a);
+    opacity: 0.62;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 190px;
+}
+.pvp-swap-btn {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0 6px 6px 0;
+    border: 1px solid transparent;
+    background: var(--accent-hover, #d0d0d0);
+    color: var(--accent-text, #0a0a0a);
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+    transition: filter 0.15s ease;
+}
+.pvp-swap-btn:hover {
+    filter: brightness(1.06);
+}
+.pvp-swap-btn svg {
+    width: 20px;
+    height: 20px;
+}
+.pvp-quickplay {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 32px;
+    max-width: 100%;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    background: var(--bg-card-glass, rgba(24, 24, 24, 0.7));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+}
+.pvp-quickplay-label {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--text-muted, #858585);
+    white-space: nowrap;
+}
+.pvp-quick-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    border: none;
+    background: transparent;
+    border-radius: 4px;
+    color: var(--text-secondary, #a0a0a0);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pvp-quick-item:hover {
+    background: var(--bg-hover, #242424);
+    color: var(--text-primary, #f0f0f0);
+}
+.pvp-quick-icon {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: rgba(var(--accent-rgb, 255, 255, 255), 0.8);
+}
+.pvp-quick-icon-blue,
+.pvp-quick-icon-orange,
+.pvp-quick-icon-green,
+.pvp-quick-icon-purple {
+    background: rgba(var(--accent-rgb, 255, 255, 255), 0.8);
+}
+
+/* 右侧面板 */
+/* 消息卡片不再占右侧一整列，浮在模型区右下角（舞台铺满整行，人物居中） */
+.pvp-right {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 6;
+    width: 232px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: transparent;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.pvp-right > * {
+    pointer-events: auto;
+}
+.pvp-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 6px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+    background: var(--bg-card, #181818);
+}
+.pvp-panel-accounts {
+    flex: 1.15 1 0;
+}
+.pvp-panel-news {
+    flex: 0 0 196px;
+    /* 账户板块去掉后，消息卡片贴在右下角 */
+    margin-top: auto;
+}
+.pvp-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 10px 6px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--text-muted, #858585);
+}
+.pvp-panel-more {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-muted, #858585);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+}
+.pvp-panel-more:hover {
+    color: var(--text-primary, #f0f0f0);
+}
+.pvp-friend-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    scrollbar-width: thin;
+}
+.pvp-friend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.pvp-friend-row:hover {
+    background: var(--bg-hover, #242424);
+}
+.pvp-friend-row.is-active {
+    background: rgba(var(--accent-rgb, 255, 255, 255), 0.1);
+}
+.pvp-friend-avatar {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    border-radius: 4px;
+    object-fit: cover;
+    image-rendering: pixelated;
+    background: var(--bg-tertiary, #1c1c1c);
+}
+.pvp-friend-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.pvp-friend-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-primary, #f0f0f0);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pvp-friend-sub {
+    font-size: 9px;
+    color: var(--text-muted, #858585);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pvp-friend-empty {
+    padding: 12px 8px;
+    font-size: 11px;
+    color: var(--text-muted, #858585);
+}
+.pvp-news-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 8px 10px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.pvp-news-thumb {
+    position: relative;
+    height: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+    overflow: hidden;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 48%),
+        linear-gradient(135deg, rgba(var(--accent-rgb, 255, 255, 255), 0.55), rgba(var(--accent-rgb, 255, 255, 255), 0.16));
+}
+.pvp-news-thumb::after {
+    content: "";
+    position: absolute;
+    right: -14px;
+    top: -14px;
+    width: 64px;
+    height: 64px;
+    background: rgba(var(--accent-rgb, 255, 255, 255), 0.16);
+    transform: rotate(18deg);
+}
+.pvp-news-thumb-title {
+    position: relative;
+    z-index: 1;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--text-primary, #f0f0f0);
+}
+.pvp-news-thumb-sub {
+    position: relative;
+    z-index: 1;
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary, #a0a0a0);
+}
+.pvp-news-title {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary, #f0f0f0);
+}
+.pvp-news-text {
+    margin-top: 2px;
+    font-size: 9px;
+    line-height: 1.45;
+    color: var(--text-muted, #858585);
+}
+
+/* 窄窗口适配 */
+@media (max-width: 980px) {
+    .pvp-right {
+        flex: 0 0 208px;
+        width: 208px;
+    }
+    .pvp-quick-item {
+        font-size: 9px;
+    }
+    .pvp-launch-btn {
+        min-width: 200px;
+    }
+}
+@media (max-width: 760px) {
+    .pvp-right {
+        display: none;
+    }
+    .pvp-topbar {
+        padding-right: 120px;
+    }
+}

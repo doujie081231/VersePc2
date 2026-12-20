@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="css/plugins.css">
   <link rel="stylesheet" href="css/redstone.css">
   <link rel="stylesheet" href="css/sponsor.css">
+  <link rel="stylesheet" href="css/home-pvp.css">
   <link rel="icon" type="image/svg+xml" href="img/icon.svg">
   <link rel="icon" type="image/x-icon" href="img/icon.ico">
 </head>
@@ -161,7 +162,6 @@
   <div id="wallpaper-web-container" style="position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;"></div>
   <div id="wallpaper-scene-container" style="position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;"></div>
   <canvas id="wallpaper-canvas" style="position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%;"></canvas>
-  <canvas id="wallpaper-canvas-gl" style="position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%;display:none;"></canvas>
   <div id="wallpaper-overlay" style="position:fixed;inset:0;z-index:1;pointer-events:none;"></div>
   <!-- 顶部窗口拖拽带（Tauri）：可拖动窗口区域，左侧避开侧边栏宽度（保证侧边栏顶部按钮可点击），收起侧边栏时自动延伸到最左 -->
   <div id="global-drag-strip" data-tauri-drag-region class="global-drag-strip"></div>
@@ -332,15 +332,19 @@
             <svg class="nav-icon-svg"><use href="#icon-plugins"/></svg>
             <span>插件</span>
           </button>
+          <button class="nav-btn" data-page="feedback" title="问题反馈">
+            <svg class="nav-icon-svg"><use href="#icon-feedback"/></svg>
+            <span>反馈</span>
+          </button>
           <button class="nav-btn" data-page="cloud" title="Verse云盘">
             <svg class="nav-icon-svg"><use href="#icon-cloud"/></svg>
             <span>云盘</span>
           </button>
         </div>
         <div class="sidebar-footer">
-          <button class="nav-btn" data-page="feedback" title="问题反馈">
-            <svg class="nav-icon-svg"><use href="#icon-feedback"/></svg>
-            <span>反馈</span>
+          <!-- 左下角：软件图标（原来的反馈入口已移到上面的导航列表） -->
+          <button class="nav-btn sidebar-brand-btn" data-page="home" title="VersePC2">
+            <img class="sidebar-brand-img" src="img/icon.png" alt="VersePC2"/>
           </button>
         </div>
       </nav>
