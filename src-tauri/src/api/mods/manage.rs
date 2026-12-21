@@ -30,35 +30,71 @@ pub(crate) fn handle_toggle(body: &Option<Value>) -> ApiResult {
     if mod_id.is_empty() {
         return ApiResult::err(400, "Missing modId");
     }
+    // 路径安全校验：modId 是 mods 目录下的文件名，禁止目录穿越
+    if mod_id.contains("..") || mod_id.contains('/') || mod_id.contains('\\') {
+        return ApiResult::err(400, "Invalid modId");
+    }
 
     let settings = storage::load_settings();
-    let mods_path = resolve_mods_dir(&settings, version_id, "");
-    let mods_path = match mods_path {
-        Some(p) => p,
-        None => return ApiResult::err(400, "请先安装一个游戏版本"),
-    };
-
-    if !mods_path.exists() {
-        return ApiResult::err(400, "mods 文件夹不存在");
-    }
-
-    let base_name = mod_id.trim_end_matches(".disabled");
-    let clean_path = mods_path.join(base_name);
-    let disabled_path = mods_path.join(format!("{}.disabled", base_name));
-
-    if enabled {
-        if disabled_path.exists()
-            && let Err(e) = std::fs::rename(&disabled_path, &clean_path) {
-                return ApiResult::err(500, &format!("文件操作失败: {}", e));
-            }
+    // 与「已安装模组」列表用同一组目录定位：外部版本目录 / 版本独立目录 / 非隔离时的共享目录
+    let target_version = if version_id.is_empty() {
+        settings
+            .get("selectedVersion")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string()
     } else {
-        if clean_path.exists()
-            && let Err(e) = std::fs::rename(&clean_path, &disabled_path) {
-                return ApiResult::err(500, &format!("文件操作失败: {}", e));
-            }
+        version_id.to_string()
+    };
+    let mods_dirs: Vec<PathBuf> = mods::list::resolve_mod_dirs_for(&settings, &target_version)
+        .into_iter()
+        .map(|(dir, _)| dir)
+        .collect();
+    if mods_dirs.is_empty() {
+        return ApiResult::err(400, "请先安装一个游戏版本");
     }
 
-    ApiResult::ok(json!({ "success": true, "enabled": enabled }))
+    match toggle_mod_file(&mods_dirs, mod_id, enabled) {
+        Ok(true) => ApiResult::ok(json!({ "success": true, "enabled": enabled })),
+        Ok(false) => ApiResult::err(404, "未找到模组文件，可能已被移动或删除"),
+        Err(e) => ApiResult::err(500, &e),
+    }
+}
+
+/// 在候选目录里就地启用 / 禁用模组文件（jar ↔ jar.disabled）。
+/// 找到就改名并返回 Ok(true)；已处于目标状态视为成功；所有目录都没有该文件返回 Ok(false)。
+fn toggle_mod_file(dirs: &[PathBuf], mod_id: &str, enabled: bool) -> Result<bool, String> {
+    let base_name = mod_id.trim_end_matches(".disabled");
+    if base_name.is_empty() || base_name.ends_with('/') || base_name.ends_with('\\') {
+        return Ok(false);
+    }
+    for dir in dirs {
+        if !dir.is_dir() {
+            continue;
+        }
+        let clean_path = dir.join(base_name);
+        let disabled_path = dir.join(format!("{}.disabled", base_name));
+        if enabled {
+            if disabled_path.is_file() {
+                std::fs::rename(&disabled_path, &clean_path)
+                    .map_err(|e| format!("文件操作失败: {}", e))?;
+                return Ok(true);
+            }
+            if clean_path.is_file() {
+                return Ok(true);
+            }
+        } else {
+            if clean_path.is_file() {
+                std::fs::rename(&clean_path, &disabled_path)
+                    .map_err(|e| format!("文件操作失败: {}", e))?;
+                return Ok(true);
+            }
+            if disabled_path.is_file() {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// POST /api/mods/delete — 删除模组（模糊匹配文件名）
@@ -266,3 +302,61 @@ pub(crate) async fn handle_select_save_folder(_body: &Option<Value>) -> ApiResul
 }
 
 // ============== 辅助函数 ==============
+
+#[cfg(test)]
+mod tests {
+    use super::toggle_mod_file;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn dirs(root: &std::path::Path) -> Vec<PathBuf> {
+        vec![root.join("versions").join("v").join("mods"), root.join("mods")]
+    }
+
+    #[test]
+    fn toggle_disables_then_enables_the_same_jar() {
+        let root = tempfile::tempdir().unwrap();
+        let version_mods = root.path().join("versions").join("v").join("mods");
+        fs::create_dir_all(&version_mods).unwrap();
+        let jar = version_mods.join("sodium.jar");
+        fs::write(&jar, b"jar").unwrap();
+        let disabled = version_mods.join("sodium.jar.disabled");
+        let list = dirs(root.path());
+
+        // 禁用：jar -> jar.disabled
+        assert_eq!(toggle_mod_file(&list, "sodium.jar", false), Ok(true));
+        assert!(!jar.exists());
+        assert!(disabled.is_file());
+
+        // 重复禁用保持幂等，不报错也不破坏文件
+        assert_eq!(toggle_mod_file(&list, "sodium.jar.disabled", false), Ok(true));
+        assert!(disabled.is_file());
+
+        // 启用：列表里拿到的是带 .disabled 的文件名，恢复成 jar
+        assert_eq!(toggle_mod_file(&list, "sodium.jar.disabled", true), Ok(true));
+        assert!(jar.is_file());
+        assert!(!disabled.exists());
+    }
+
+    #[test]
+    fn toggle_finds_mod_in_shared_dir_when_version_dir_has_none() {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir_all(root.path().join("versions").join("v").join("mods")).unwrap();
+        let shared_mods = root.path().join("mods");
+        fs::create_dir_all(&shared_mods).unwrap();
+        let jar = shared_mods.join("lithium.jar");
+        fs::write(&jar, b"jar").unwrap();
+
+        assert_eq!(toggle_mod_file(&dirs(root.path()), "lithium.jar", false), Ok(true));
+        assert!(!jar.exists());
+        assert!(shared_mods.join("lithium.jar.disabled").is_file());
+    }
+
+    #[test]
+    fn toggle_missing_file_reports_not_found() {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir_all(root.path().join("mods")).unwrap();
+        assert_eq!(toggle_mod_file(&dirs(root.path()), "ghost.jar", false), Ok(false));
+        assert_eq!(toggle_mod_file(&dirs(root.path()), "ghost.jar", true), Ok(false));
+    }
+}
