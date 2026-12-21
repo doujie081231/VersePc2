@@ -63,10 +63,12 @@ export const modMethods = {
     toggleMod(mod) {
       if (!this.versionId) return;
       const fileName = mod.fileName || mod.name;
-      const disable = !!(mod && mod.disabled);
-      API.toggleMod(fileName, !disable, this.versionId).then(r => {
+      // 后端 enabled 是操作完成后的目标状态：当前已禁用的模组点的是「启用」，
+      // 当前启用的模组点的是「禁用」。之前这里取反传参，导致两种点击都发反了方向。
+      const enable = !!(mod && mod.disabled);
+      API.toggleMod(fileName, enable, this.versionId).then(r => {
         if (r.success) {
-          showToast(disable ? '已禁用' : '已启用', 'success');
+          showToast(enable ? '已启用' : '已禁用', 'success');
           this.loadMods();
         } else {
           showToast(r.error || '操作失败', 'error');

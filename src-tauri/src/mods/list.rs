@@ -26,8 +26,43 @@ pub fn get_installed_mods_for_version(version_id: &str) -> Value {
     build_installed_mods(&settings, version_id)
 }
 
-fn build_installed_mods(settings: &Value, version_id: &str) -> Value {
+/// 某版本模组的全部扫描目录（按读取优先级，附带来源标签）：
+/// 版本自己的 mods 目录（含外部版本目录）；非隔离时再追加共享目录与 .minecraft/mods。
+/// 启停操作必须用同一组目录定位文件，否则会对不上列表里展示的那一份。
+pub fn resolve_mod_dirs_for(settings: &Value, version_id: &str) -> Vec<(PathBuf, &'static str)> {
     let mods_path = resolve_version_mods_dir(settings, version_id);
+    let mut dirs: Vec<(PathBuf, &'static str)> = Vec::new();
+    if let Some(p) = mods_path.clone() {
+        dirs.push((p, "本地"));
+    }
+
+    // 非隔离时扫描共享目录
+    let version_isolation = settings
+        .get("versionIsolation")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    if !version_id.is_empty() && !version_isolation {
+        let data_dir = storage::resolve_data_dir();
+        let game_dir = settings
+            .get("gameDir")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| data_dir.clone());
+        let shared_mods = game_dir.join("mods");
+        if Some(&shared_mods) != mods_path.as_ref() {
+            dirs.push((shared_mods.clone(), "共享"));
+        }
+
+        let mc_mods = storage::default_minecraft_dir(data_dir).join("mods");
+        if Some(&mc_mods) != mods_path.as_ref() && mc_mods != shared_mods {
+            dirs.push((mc_mods, ".minecraft"));
+        }
+    }
+    dirs
+}
+
+fn build_installed_mods(settings: &Value, version_id: &str) -> Value {
     let mut mods: Vec<Value> = Vec::new();
     let mut seen_files: std::collections::HashSet<String> = std::collections::HashSet::new();
 
@@ -95,34 +130,9 @@ fn build_installed_mods(settings: &Value, version_id: &str) -> Value {
         }
     };
 
-    // 1. 版本 mods 目录
-    if let Some(p) = &mods_path {
-        scan_dir(p, "本地", &mut mods, &mut seen_files);
-    }
-
-    // 2. 非隔离时扫描共享目录
-    let version_isolation = settings
-        .get("versionIsolation")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true);
-    if !version_id.is_empty() && !version_isolation {
-        let game_dir = settings
-            .get("gameDir")
-            .and_then(|v| v.as_str())
-            .filter(|s| !s.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(storage::resolve_data_dir);
-        let shared_mods = game_dir.join("mods");
-        if Some(&shared_mods) != mods_path.as_ref() {
-            scan_dir(&shared_mods, "共享", &mut mods, &mut seen_files);
-        }
-
-        // 3. 平台默认 .minecraft/mods
-        let mc_mods = crate::storage::default_minecraft_dir(crate::storage::resolve_data_dir())
-            .join("mods");
-        if Some(&mc_mods) != mods_path.as_ref() && mc_mods != shared_mods {
-            scan_dir(&mc_mods, ".minecraft", &mut mods, &mut seen_files);
-        }
+    // 版本 mods 目录 +（非隔离时）共享目录 / .minecraft/mods，与启停使用同一份目录列表
+    for (dir, source) in resolve_mod_dirs_for(settings, version_id) {
+        scan_dir(&dir, source, &mut mods, &mut seen_files);
     }
 
     // 重复检测 + 冲突检测
