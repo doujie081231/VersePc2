@@ -4,8 +4,24 @@ import { navigateToPage as navigateToPage } from '../../core/navigation.js';
 import { appState as appState } from '../../core/app-state.js';
 import { S } from './launch-state.js';
 import { refreshGameStatusAfterLaunch, _onGameRunning, startGameLogStream } from './launch-runtime.js';
+import {
+  isFancyHome as isFancyHome,
+  fancyLaunchStart as fancyLaunchStart,
+  fancyLaunchStep as fancyLaunchStep,
+  fancyLaunchProgress as fancyLaunchProgress,
+  fancyLaunchFail as fancyLaunchFail,
+  fancyLaunchFinish as fancyLaunchFinish
+} from './fancy-launch-ui.js';
 
 function showLaunchModal() {
+  // 默认模式：不用全屏遮罩，进度直接显示在主页启动按钮里（LabyMod 风格）
+  if (isFancyHome()) {
+    fancyLaunchStart();
+    updateLaunchProgress(0);
+    hideLaunchError();
+    return;
+  }
+
   const overlay = document.getElementById('game-launch-overlay');
   if (!overlay) {
     console.error('[Launch] game-launch-overlay element not found');
@@ -40,6 +56,13 @@ function showLaunchModal() {
 }
 
 function closeLaunchModal(name_fade) {
+  // 默认模式没有遮罩，只需把启动按钮状态复原
+  if (isFancyHome()) {
+    fancyLaunchFinish();
+    hideLaunchError();
+    return;
+  }
+
   const overlay = document.getElementById('game-launch-overlay');
   if (!overlay) return;
 
@@ -60,6 +83,9 @@ function closeLaunchModal(name_fade) {
 }
 
 function updateLaunchProgress(pct) {
+  // 默认模式：进度填充在主页启动按钮里
+  if (isFancyHome()) fancyLaunchProgress(pct);
+
   const bar = document.getElementById('launch-splash-progress');
   if (bar) bar.style.width = pct + '%';
   // 线头圆点跟随波浪线填充边缘
@@ -68,6 +94,9 @@ function updateLaunchProgress(pct) {
 }
 
 function setLaunchStep(stepName, status, desc) {
+  // 默认模式：阶段文案显示在启动按钮副标题
+  if (isFancyHome() && desc) fancyLaunchStep(desc);
+
   const statusEl = document.getElementById('launch-splash-status');
   if (statusEl && desc) statusEl.textContent = desc;
 
@@ -91,6 +120,8 @@ function completeAllPreviousSteps(_currentStepName) {
 }
 
 function showLaunchError(msg, details = null) {
+  if (isFancyHome()) fancyLaunchFail();
+
   const errorSection = document.getElementById('launch-error-section');
   const errorMsg = document.getElementById('launch-error-msg');
   const repairGuide = document.getElementById('launch-repair-guide');
@@ -145,6 +176,12 @@ function hideLaunchError() {
 }
 
 function updateLaunchDownloadProgress(pct, msg, detailData) {
+  // 默认模式：下载阶段也写进启动按钮副标题
+  if (isFancyHome()) {
+    if (msg) fancyLaunchStep(msg);
+    else fancyLaunchStep('下载中 ' + Math.round(pct) + '%');
+  }
+
   const statusEl = document.getElementById('launch-splash-status');
   if (!statusEl) return;
 

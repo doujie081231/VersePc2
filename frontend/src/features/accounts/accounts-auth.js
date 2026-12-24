@@ -12,8 +12,11 @@ import { cropSkinHeadCanvas } from './accounts-skin-utils.js';
 async function startMsAuth() {
   showModal('msauth-modal');
   document.getElementById('msauth-status-text').textContent = '获取设备码中...';
+  // 「保持登录」：勾选时请求 offline_access 并保存 refreshToken，后续无需重复登录
+  const keepLoginEl = document.getElementById('msauth-keep-login');
+  const keepLogin = keepLoginEl ? !!keepLoginEl.checked : true;
   try {
-    const result = await API.getMsDeviceCode();
+    const result = await API.getMsDeviceCode(keepLogin);
     if (result.success) {
       const verifyUrl = result.verificationUriComplete || result.verificationUri;
       document.getElementById('msauth-url').href = verifyUrl;
@@ -39,7 +42,7 @@ async function startMsAuth() {
       const _msAuthStartPoll = async (deviceCode, _userCode) => {
         appState.msAuthPollInterval = setInterval(async () => {
         try {
-          const pollResult = await API.pollMsAuth(deviceCode);
+          const pollResult = await API.pollMsAuth(deviceCode, keepLogin);
           if (pollResult.success) {
             clearInterval(appState.msAuthPollInterval);
             appState.msAuthPollInterval = null;
@@ -57,7 +60,7 @@ async function startMsAuth() {
               appState.msAuthPollInterval = null;
               document.getElementById('msauth-status-text').textContent = '授权码已过期，正在重新获取...';
               try {
-                const newResult = await API.getMsDeviceCode();
+                const newResult = await API.getMsDeviceCode(keepLogin);
                 if (newResult.success) {
                   const newVerifyUrl = newResult.verificationUriComplete || newResult.verificationUri;
                   document.getElementById('msauth-url').href = newVerifyUrl;

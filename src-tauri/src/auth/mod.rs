@@ -96,9 +96,11 @@ pub async fn refresh_login(
     let ms_access_token = ms_token
         .access_token
         .ok_or_else(|| AuthError::Other("refresh 响应缺少 access_token".to_string()))?;
+    // 微软不保证每次都轮换 refresh_token：响应里没有时沿用旧值，
+    // 否则会把可用的登录态判成失效，逼用户重新登录
     let ms_refresh_token = ms_token
         .refresh_token
-        .ok_or_else(|| AuthError::Other("refresh 响应缺少 refresh_token".to_string()))?;
+        .unwrap_or_else(|| refresh_token.to_string());
 
     // 步骤 4-5：XBL + XSTS
     let (xbl_token, _) = xbox::login_xbl(client, &ms_access_token).await?;

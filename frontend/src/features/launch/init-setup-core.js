@@ -225,6 +225,11 @@ async function init() {
   S.initSubTiming = _subTiming;
   _mark('data');
 
+  // 后台静默续期过期的微软账号（保持登录：用 refreshToken 自动续期，不用每次重新登录）
+  import('../accounts/ms-silent-refresh.js')
+    .then((m) => m.refreshExpiredMsAccountsOnce())
+    .catch(() => {});
+
   // 阶段3：加载模组与资源数据（后台异步加载，不阻塞 splash）
   // 原因：热门模组/模组分类需要联网请求境外 API（Modrinth/CurseForge），国内网络访问慢，
   // 若 await 会拖住启动画面停在"加载模组"。改为后台加载，用户先进界面、数据稍后到位。

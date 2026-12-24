@@ -129,6 +129,10 @@ const PageAccounts = {
                     <div class="spinner-sm"></div>
                     <span id="msauth-status-text">等待登录...</span>
                   </div>
+                  <label class="msauth-keep-login" style="display:flex;align-items:flex-start;gap:8px;margin-top:14px;cursor:pointer;">
+                    <input type="checkbox" id="msauth-keep-login" checked style="margin-top:2px;" />
+                    <span style="font-size:12px;line-height:1.6;color:var(--text-secondary);">保持登录（授权离线访问）——保存刷新令牌，下次启动自动续期，不用每次重新登录</span>
+                  </label>
                 </div>
                 <div class="modal-footer">
                   <VButton variant="secondary" @click="reopenMsAuthPage()">重新打开网页</VButton>

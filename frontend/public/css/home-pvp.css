@@ -48,6 +48,13 @@
 
 /* 默认模式下侧边栏、顶部拖拽区与窗口按钮保持启动器原样，不再隐藏 */
 
+/* 启动全屏遮罩显示时隐藏默认模式主页层：
+   .home-pvp-layer 是 Teleport 到 body 的高层（z-index 99996），会盖住 #app 内的
+   #game-launch-overlay，导致点启动后看不到启动流程。与侧边栏悬浮按钮同一策略。 */
+body:has(#game-launch-overlay[style*="flex"]) .home-pvp-layer {
+    display: none !important;
+}
+
 /* 全窗口外壳：透明，直接露出启动器自己的壁纸（含 MC 全景壁纸）；
    从侧边栏右侧开始铺，不覆盖侧栏与顶部窗口按钮 */
 .home-pvp-layer {
@@ -55,7 +62,8 @@
     top: 0;
     right: 0;
     bottom: 0;
-    left: 0;
+    /* 默认让出左侧导航区：3D 画布盖住导航会导致侧栏点不动 */
+    left: 88px;
     z-index: 99996;
     display: flex;
     flex-direction: column;
@@ -66,6 +74,16 @@
     user-select: none;
     -webkit-user-select: none;
     animation: homePvpFadeIn 0.22s ease both;
+    /* 整层默认不接收鼠标事件：空白区域（尤其左侧侧边栏那条）点击必须能穿透，
+       否则默认模式下侧边栏点不动。只有实际可交互的子元素恢复 pointer-events */
+    pointer-events: none;
+}
+.home-pvp-layer .pvp-stage,
+.home-pvp-layer .pvp-right,
+.home-pvp-layer .pvp-stage-mode-btn,
+.home-pvp-layer .home-pvp-toggle,
+.home-pvp-layer .pvp-launch-dock {
+    pointer-events: auto;
 }
 
 /* 经典侧边栏：页面让出侧栏宽度；收起时延伸到最左 */
@@ -73,6 +91,21 @@ body.classic-nav .home-pvp-layer {
     left: var(--classic-sidebar-width, 80px);
 }
 body.classic-nav.classic-sidebar-collapsed .home-pvp-layer {
+    left: 0;
+}
+/* 收起状态的悬停探出（peek）：侧栏浮出来时必须让出这块区域，
+   否则 3D 画布盖在侧栏上，点导航没反应 */
+body.classic-nav.classic-sidebar-collapsed.classic-sidebar-peek .home-pvp-layer {
+    left: var(--classic-sidebar-width, 80px);
+}
+
+/* 简约导航（悬浮胶囊）：展开/常驻时也让出胶囊区域，否则主页层里的 3D 画布
+   会盖住胶囊，导致胶囊上的按钮点不动；胶囊收起时仍铺满窗口 */
+body.minimal-nav.sidebar-open .home-pvp-layer,
+body.minimal-nav.sidebar-keep-open .home-pvp-layer {
+    left: 88px;
+}
+body.minimal-nav:not(.sidebar-open):not(.sidebar-keep-open) .home-pvp-layer {
     left: 0;
 }
 
@@ -338,6 +371,13 @@ body.home-fancy-active .sidebar-hover-zone {
     display: flex;
     align-items: stretch;
     filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
+    /* 动画等价迁移自 LabyMod Launcher（LabyModLauncherSetup 内
+       resources/app/.vite/renderer/main_window/assets/main.js 的 .start-button）：
+       容器 hover 放大到 1.02，过渡曲线 duration .22s / cubic-bezier(.2,.8,.2,1) */
+    transition: scale 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pvp-launch-box:hover {
+    scale: 1.02;
 }
 .pvp-launch-mode {
     position: absolute;
@@ -364,14 +404,38 @@ body.home-fancy-active .sidebar-hover-zone {
     color: var(--accent-text, #0a0a0a);
     text-align: left;
     cursor: pointer;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
-    transition: filter 0.15s ease, transform 0.1s ease;
+    overflow: hidden;
+    position: relative;
+    /* LabyMod 启动按钮的 3D 面：顶部 3px 高光 + 底部 5px 暗边，按下时底边收窄到 2px */
+    box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.28), inset 0 -5px 0 0 rgba(0, 0, 0, 0.18);
+    transition: box-shadow 0.08s ease, background-color 0.15s ease;
 }
-.pvp-launch-btn:hover {
-    filter: brightness(1.06);
+/* LabyMod 启动进度条：::before 宽度由 --launch-progress（0-100）驱动，宽度变化带过渡 */
+.pvp-launch-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: min(calc(var(--launch-progress, 0) * 1%), 100%);
+    background: rgba(0, 0, 0, 0.25);
+    transition: width 0.3s ease;
+    pointer-events: none;
+}
+.pvp-launch-btn > * {
+    position: relative;
+    z-index: 1;
 }
 .pvp-launch-btn:active {
-    transform: translateY(1px);
+    box-shadow: inset 0 -2px 0 0 rgba(0, 0, 0, 0.18);
+}
+/* 启动中：进度填充在按钮内，按钮不可再点、容器不放大（对应 LabyMod launching 态） */
+.pvp-launch-btn.is-launching {
+    cursor: default;
+}
+.pvp-launch-box:has(.pvp-launch-btn.is-launching) {
+    scale: 1;
+    pointer-events: none;
 }
 .pvp-launch-play {
     width: 24px;
@@ -416,11 +480,14 @@ body.home-fancy-active .sidebar-hover-zone {
     background: var(--accent-hover, #d0d0d0);
     color: var(--accent-text, #0a0a0a);
     cursor: pointer;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
-    transition: filter 0.15s ease;
+    box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.28), inset 0 -5px 0 0 rgba(0, 0, 0, 0.18);
+    transition: box-shadow 0.08s ease;
 }
 .pvp-swap-btn:hover {
     filter: brightness(1.06);
+}
+.pvp-swap-btn:active {
+    box-shadow: inset 0 -2px 0 0 rgba(0, 0, 0, 0.18);
 }
 .pvp-swap-btn svg {
     width: 20px;
@@ -667,6 +734,11 @@ body.home-fancy-active .sidebar-hover-zone {
     font-size: 9px;
     line-height: 1.45;
     color: var(--text-muted, #858585);
+    /* 版本更新要点最多展示 3 行，超出省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 /* 窄窗口适配 */

@@ -488,8 +488,10 @@ const API = {
         apiPost('/api/accounts/thirdparty-select-profile', { accessToken, clientToken, serverUrl, profileId, profileName }),
 
     // === Microsoft 认证 ===
-    getMsDeviceCode: () => apiPost('/api/msauth/device-code'),
-    pollMsAuth: (deviceCode) => apiPost('/api/msauth/poll', { deviceCode }),
+    getMsDeviceCode: (keepLogin = true) => apiPost('/api/msauth/device-code', { keepLogin }),
+    pollMsAuth: (deviceCode, keepLogin = true) => apiPost('/api/msauth/poll', { deviceCode, keepLogin }),
+    // 启动时静默续期过期账号（保持登录无需重复登录）
+    refreshExpiredMsAccounts: () => apiPost('/api/msauth/refresh-expired'),
 
     // === Java 运行时管理 ===
     detectJava: () => apiGet('/api/java/detect'),

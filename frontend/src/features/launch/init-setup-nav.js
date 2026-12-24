@@ -92,8 +92,10 @@ function setupTabs() {
 }
 
 function setupLaunchBar() {
-  document.getElementById('launch-btn').addEventListener('click', handleLaunch);
-  document.getElementById('home-launch-btn').addEventListener('click', handleLaunch);
+  // 启动栏的启动按钮是静态 DOM，直接绑定；
+  // 主页的启动按钮由 Vue 渲染（启动时还不存在），改由 PageHome 组件内部绑定
+  const launchBtn = document.getElementById('launch-btn');
+  if (launchBtn) launchBtn.addEventListener('click', handleLaunch);
 
   if (!appState.launchVersionCustomSelect) {
     appState.launchVersionCustomSelect = new CustomSelect('launch-version-select-wrapper', {

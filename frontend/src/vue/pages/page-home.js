@@ -16,10 +16,12 @@ import { API } from '../../core/api.js';
 import { appState } from '../../core/app-state.js';
 
 import { loadAccounts } from '../../features/accounts/accounts-list.js';
-import { updateGameStatus, stopGameInstance } from '../../features/launch/launch.js';
+import { updateGameStatus, stopGameInstance, handleLaunch } from '../../features/launch/launch.js';
 import { loadVersions } from '../../features/versions/versions-list.js';
 import { navigateToPage } from '../../core/navigation.js';
+import { bridge } from '../../core/tauri-bridge.js';
 import { createPvpSkinViewer } from '../../features/home/pvp-skin-viewer.js';
+import { loadLatestNews } from '../../features/home/home-news.js';
 import {
   loadHomeLayout,
   saveHomeLayout,
@@ -64,7 +66,14 @@ const PageHome = {
       pvpVersionName: '游戏',
       pvpVersionSub: 'VersePC2',
       pvpAvatarUrl: 'img/icon.png',
-      pvpAccounts: []
+      pvpAccounts: [],
+      // 右下角消息卡片：GitHub 最新版本更新内容
+      pvpNews: {
+        version: '',
+        title: '暂无新消息',
+        text: '更新公告、活动与反馈回复会显示在这里。',
+        url: ''
+      }
     };
   },
   template: `
@@ -109,7 +118,8 @@ const PageHome = {
       <button id="home-launch-btn" ref="launchEl" class="btn btn-primary btn-lg home-launch-btn"
               :class="{ 'home-launch-btn-locked': editingLayout }"
               :aria-disabled="editingLayout ? 'true' : 'false'"
-              :title="editingLayout ? '编辑中，确认布局后才能启动' : '点击启动'">
+              :title="editingLayout ? '编辑中，确认布局后才能启动' : '点击启动'"
+              @click="startLaunch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         启动游戏
       </button>
@@ -233,11 +243,11 @@ const PageHome = {
             <div class="pvp-launch-dock">
               <div class="pvp-launch-box">
                 <span class="pvp-launch-mode">默认</span>
-                <button type="button" class="pvp-launch-btn" @click.stop="pvpLaunch">
+                <button type="button" class="pvp-launch-btn" id="pvp-launch-btn" @click.stop="pvpLaunch">
                   <svg class="pvp-launch-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 21 12 6 21 6 3"/></svg>
                   <span class="pvp-launch-text">
-                    <strong>启动 {{ pvpVersionName }}</strong>
-                    <small>{{ pvpVersionSub }}</small>
+                    <strong id="pvp-launch-title">启动 {{ pvpVersionName }}</strong>
+                    <small id="pvp-launch-sub">{{ pvpVersionSub }}</small>
                   </span>
                 </button>
                 <button type="button" class="pvp-swap-btn" @click.stop="pvpSwitchVersion" title="切换版本">
@@ -252,16 +262,16 @@ const PageHome = {
             <section class="pvp-panel pvp-panel-news">
               <div class="pvp-panel-head">
                 <span>消息</span>
-                <button type="button" class="pvp-panel-more" @click.stop="pvpGo('community')">查看全部</button>
+                <button type="button" class="pvp-panel-more" @click.stop="pvpOpenNews">查看全部</button>
               </div>
-              <button type="button" class="pvp-news-card" @click.stop="pvpGo('community')">
+              <button type="button" class="pvp-news-card" @click.stop="pvpOpenNews">
                 <div class="pvp-news-thumb">
                   <span class="pvp-news-thumb-title">VersePC2</span>
-                  <span class="pvp-news-thumb-sub">通知</span>
+                  <span class="pvp-news-thumb-sub">{{ pvpNews.version || '通知' }}</span>
                 </div>
                 <div class="pvp-news-body">
-                  <div class="pvp-news-title">暂无新消息</div>
-                  <div class="pvp-news-text">更新公告、活动与反馈回复会显示在这里。</div>
+                  <div class="pvp-news-title">{{ pvpNews.title }}</div>
+                  <div class="pvp-news-text" :title="pvpNews.text">{{ pvpNews.text }}</div>
                 </div>
               </button>
             </section>
@@ -357,8 +367,10 @@ const PageHome = {
         };
       });
       if (!acc) {
-        this.pvpAvatarUrl = 'img/icon.png';
-        return { username: '未登录', skinUrl: 'img/steve_skin.png', model: 'default' };
+        // 没有账号时默认展示史蒂夫，避免模型区空白
+        this.pvpAccountName = '史蒂夫';
+        this.pvpAvatarUrl = 'img/steve_head.png';
+        return { username: '史蒂夫', skinUrl: 'img/steve_skin.png', model: 'default' };
       }
 
       const username = acc.username || '玩家';
@@ -390,8 +402,30 @@ const PageHome = {
       if (!skinUrl) skinUrl = model === 'slim' ? 'img/skin_alex.png' : 'img/steve_skin.png';
       return { username, skinUrl, model };
     },
+    /** 右下角消息卡片：拉取 GitHub 最新版本更新内容（镜像回退 + 本地缓存） */
+    async loadPvpNews() {
+      try {
+        const news = await loadLatestNews();
+        if (!news) return;
+        this.pvpNews = {
+          version: news.version ? 'v' + news.version : '',
+          title: news.title,
+          text: news.text,
+          url: news.url || ''
+        };
+      } catch (e) { /* 拉取失败保留占位文案 */ }
+    },
+    /** 点击消息卡片 / 查看全部：打开对应的 GitHub Release 页面 */
+    pvpOpenNews() {
+      const url = (this.pvpNews && this.pvpNews.url) || '';
+      if (url && bridge && typeof bridge.openExternal === 'function') {
+        try { bridge.openExternal(url); return; } catch (e) {}
+      }
+      if (typeof navigateToPage === 'function') navigateToPage('community');
+    },
     async startPvpMode() {
       this.updatePvpLabels();
+      this.loadPvpNews();
       this.setPvpBodyClass(true);
       const gen = (this._pvpGen = (this._pvpGen || 0) + 1);
       await this.$nextTick();
@@ -439,9 +473,13 @@ const PageHome = {
         this._pvpViewer = null;
       }
     },
+    /** 启动游戏：默认模式与简洁模式共用（与原启动栏按钮完全等价） */
+    startLaunch() {
+      if (this.editingLayout) return;
+      if (typeof handleLaunch === 'function') handleLaunch();
+    },
     pvpLaunch() {
-      const btn = document.getElementById('home-launch-btn');
-      if (btn) btn.click();
+      this.startLaunch();
     },
     pvpSwitchVersion() {
       if (typeof navigateToPage === 'function') navigateToPage('installed-versions');

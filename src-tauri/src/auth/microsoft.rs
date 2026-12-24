@@ -181,7 +181,8 @@ pub async fn refresh_ms_token(
         };
     }
 
-    if parsed.access_token.is_none() || parsed.refresh_token.is_none() {
+    if parsed.access_token.is_none() {
+        // refresh_token 可能不轮换（微软不保证每次都返回新的），只要求 access_token
         return Err(AuthError::Other("刷新响应缺少 token".to_string()));
     }
 

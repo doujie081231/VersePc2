@@ -1,4 +1,4 @@
-<!-- index.html - VersePC 主入口界面 -->
+﻿<!-- index.html - VersePC 主入口界面 -->
 <!--
   VersePC - Minecraft Launcher
   Copyright (c) 2026 豆杰
@@ -36,6 +36,30 @@
 <html lang="zh-CN" data-theme="light" data-no-glass>
 <head>
   <meta charset="UTF-8">
+  <script>
+    // 本地样式表每次启动追加时间戳：WebView2 会缓存 Tauri 内嵌资源，
+    // 不这样做改完 CSS 重启也可能仍是旧样式（默认模式侧边栏点击失效就是被旧 CSS 拖住）。
+    (function () {
+      var stamp = '?v=' + Date.now();
+      function tagLink(link) {
+        if (!link || link.tagName !== 'LINK') return;
+        if (!/(^|\s)stylesheet(\s|$)/i.test(link.rel || '')) return;
+        if (link.getAttribute('data-cache-tagged')) return;
+        var href = link.getAttribute('href') || '';
+        if (!href || href.indexOf('data:') === 0 || href.indexOf('http') === 0) return;
+        link.setAttribute('data-cache-tagged', '1');
+        link.setAttribute('href', href.split('?')[0] + stamp);
+      }
+      try {
+        document.querySelectorAll('link[rel=stylesheet]').forEach(tagLink);
+        new MutationObserver(function (muts) {
+          muts.forEach(function (m) {
+            Array.prototype.forEach.call(m.addedNodes, tagLink);
+          });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      } catch (e) {}
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VersePC2 - Minecraft Launcher</title>
   <style>
@@ -122,7 +146,7 @@
     </div>
 
     <div id="splash-version" style="position:absolute;bottom:20px;right:25px;font-size:10px;letter-spacing:0.1em;">
-      v2.0.1
+      v2.0.2
     </div>
   </div>
 
@@ -665,3 +689,5 @@
 
 </body>
 </html>
+
+

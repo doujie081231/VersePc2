@@ -34,6 +34,9 @@ pub async fn handle(
         // ===== 刷新 Token =====
         "POST /api/msauth/refresh" => Some(handle_refresh(body).await),
 
+        // ===== 启动时静默续期所有过期微软账号 =====
+        "POST /api/msauth/refresh-expired" => Some(handle_refresh_expired().await),
+
         _ => None,
     }
 }
@@ -65,13 +68,18 @@ async fn handle_device_code() -> ApiResult {
 }
 
 /// POST /api/msauth/poll — 轮询登录状态
-/// 参数：deviceCode（必填）
+/// 参数：deviceCode（必填）、keepLogin（可选，默认 true）
+/// keepLogin=false 时不保存 refreshToken，账号只能本次会话使用
 /// 成功返回：success=true, account=新账号信息
 /// 等待中返回：pending=true
 /// 失败返回：success=false, errorCode, errorMessage
 async fn handle_poll(body: &Option<Value>) -> ApiResult {
     let data = body.clone().unwrap_or(Value::Null);
     let device_code = utils::get_str(&data, "deviceCode");
+    let keep_login = data
+        .get("keepLogin")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
 
     if device_code.is_empty() {
         return ApiResult::err(400, "缺少 deviceCode");
@@ -83,7 +91,14 @@ async fn handle_poll(body: &Option<Value>) -> ApiResult {
         Ok(auth_result) => {
             // 生成账号 ID 并保存
             let account_id = utils::generate_simple_uuid();
-            let account = auth::auth_result_to_account(&auth_result, account_id.clone());
+            let mut account = auth::auth_result_to_account(&auth_result, account_id.clone());
+            if !keep_login {
+                // 用户取消「保持登录」：丢弃 refreshToken，下次仍需手动登录
+                if let Some(obj) = account.as_object_mut() {
+                    obj.remove("refreshToken");
+                    obj.insert("keepLogin".to_string(), json!(false));
+                }
+            }
 
             // 加载现有账号，追加新账号
             let mut accounts = storage::load_accounts();
@@ -214,5 +229,76 @@ async fn handle_refresh(body: &Option<Value>) -> ApiResult {
             "errorMessage": e.message(),
             "needRelogin": e.need_relogin()
         })),
+    }
+}
+
+/// POST /api/msauth/refresh-expired — 启动时静默续期所有已过期的微软账号
+/// 用保存的 refreshToken 自动续期（与 PCL2 一致），用户无需重新登录；
+/// 续期失败只记录在返回里，不弹窗打扰。
+async fn handle_refresh_expired() -> ApiResult {
+    let accounts = storage::load_accounts();
+    let list: Vec<Value> = accounts
+        .as_array()
+        .map(|arr| arr.clone())
+        .unwrap_or_default();
+
+    let mut updated = 0usize;
+    let mut failed = Vec::new();
+    write_ms_refresh_log(&format!("refresh-expired start accounts={}", list.len()));
+
+    for account in list {
+        if utils::get_str(&account, "type") != "microsoft" {
+            continue;
+        }
+        // 没有 refreshToken（用户取消了保持登录）就跳过
+        if utils::get_str(&account, "refreshToken").is_empty() {
+            continue;
+        }
+        let username = utils::get_str(&account, "username");
+        match crate::api::launch::ensure_fresh_account(account.clone()).await {
+            Ok(fresh) => {
+                // ensure_fresh_account 仅在真正续期时会更新 lastRefreshed
+                if utils::get_str(&fresh, "lastRefreshed") != utils::get_str(&account, "lastRefreshed") {
+                    updated += 1;
+                    write_ms_refresh_log(&format!("refresh ok user={}", username));
+                } else {
+                    write_ms_refresh_log(&format!("refresh skipped user={}", username));
+                }
+            }
+            Err((msg, need_relogin)) => {
+                write_ms_refresh_log(&format!(
+                    "refresh fail user={} needRelogin={} msg={}",
+                    username, need_relogin, msg
+                ));
+                failed.push(json!({
+                    "id": utils::get_str(&account, "id"),
+                    "username": username,
+                    "error": msg,
+                    "needRelogin": need_relogin
+                }));
+            }
+        }
+    }
+
+    write_ms_refresh_log(&format!("refresh-expired done updated={} failed={}", updated, failed.len()));
+    ApiResult::ok(json!({
+        "success": true,
+        "updated": updated,
+        "failed": failed
+    }))
+}
+
+/// 追加写 DATA_DIR/logs/ms-refresh.log，便于排查静默续期问题
+fn write_ms_refresh_log(msg: &str) {
+    let dir = storage::resolve_data_dir().join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    let ts = utils::now_iso();
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("ms-refresh.log"))
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "[{}] {}", ts, msg);
     }
 }
