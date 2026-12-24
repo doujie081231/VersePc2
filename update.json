@@ -1,34 +1,34 @@
 {
-  "version": "2.0.1",
-  "releaseName": "v2.0.1",
-  "releaseDate": "2026-12-16",
-  "releaseNotes": "VersePC2 v2.0.1\n\n修复：\n- 整合包导入阶段文案与进度显示更准确，Forge/NeoForge 支持库改为并发预下载并上报进度\n- 版本设置中的模组图标未加载的问题\n- Linux 下部分下拉选择框显示纯白的问题\n- 应用模组更新后文件名未按设置的命名格式生成的问题\n- 已安装的前置模组仍重复下载、可选前置嵌套依赖重复安装的问题\n- 一键安装时可能选到错误版本或加载器的问题，改为按所选版本推导\n- 微软账号启动前自动刷新过期令牌，减少令牌过期导致无法启动的情况\n- 外部文件夹中的版本「打开文件夹」现在会打开实际的外部目录\n- 构建更新后启动动画外壳可能丢失的问题",
+  "version": "2.0.2",
+  "releaseName": "v2.0.2",
+  "releaseDate": "2026-12-24",
+  "releaseNotes": "VersePC2 v2.0.2\n\n新增：\n- 默认模式主页：透明背景 + 3D 上半身人物、右下角消息卡片，默认/简洁模式自由切换并记忆\n- 消息卡片从 GitHub（镜像加速）拉取最新版本更新内容；没有账号时模型默认显示史蒂夫\n- 启动按钮动画对齐 LabyMod，默认模式启动进度直接显示在按钮里，不再弹全屏遮罩\n- 微软账号登录新增「保持登录」（offline_access 授权），启动时静默续期过期令牌，不用每次重新登录\n\n修复：\n- 默认模式侧边栏点击失效（含侧栏收起后悬停探出时的点击）\n- WebView2 缓存旧样式导致改动不生效（样式表现在自动带版本戳）\n- 主页启动按钮点击无反应\n- 液态玻璃下经典导航栏整体下移（PR #31）\n- 版本设置里模组禁用/启用无效（PR #32）\n\n移除：\n- MC 全景壁纸及相关资源",
   "files": {
     "win-x64": {
-      "url": "https://gitee.com/doujie081231/verse-pc2/releases/download/v2.0.1/VersePC2.exe",
-      "size": 93598208,
-      "sha256": "2c991a18933de30c4a27c7577569040e2c8696730003778787dd8d1c41d162d6"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.2/VersePC2.exe",
+      "size": 55872000,
+      "sha256": "d08d17c8e0467e5b46ecf49f2e25d49c5da1f86e18ba74805194215d7c830bc6"
     },
     "win-arm64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.1/VersePC2-arm64.exe",
-      "size": 91338240,
-      "sha256": "32ee35917b9056143bad4e853444c677b3b45eb193f20b54df6952fbf990dcc1"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.2/VersePC2-arm64.exe",
+      "size": 53213184,
+      "sha256": "a359f8dd1758671fff352aa2fb808d9a5f142e98addc44cfd382504dbe2f3631"
     },
     "linux-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.1/VersePC2-linux-x86_64",
-      "size": 90364256,
-      "sha256": "b8b4f2f354eef7b0ed02571594cca8e69111ab9559127641bdaf0f798ede4d8c"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.2/VersePC2-linux-x86_64",
+      "size": 52436320,
+      "sha256": "6dfd65fcb4ee40dd4def703772c6ecad818622c6a6ff22c272b1431864907e89"
     },
     "macos-x86_64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.1/VersePC2-macos-x86_64.zip",
-      "size": 81615502,
-      "sha256": "dd792e1a995543348d506ef2afbe4a5c299150d5a764a3bb4ab47b037a47614e"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.2/VersePC2-macos-x86_64.zip",
+      "size": 43531902,
+      "sha256": "1fe22227c76b36484e1609b1d3a651874d59abac44c411ca1c028c8a63a854f4"
     },
     "macos-aarch64": {
-      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.1/VersePC2-macos-aarch64.zip",
-      "size": 81198741,
-      "sha256": "25031b05faf820a2d7d7c880aca2c0412268f2db10024afce0c3c1292d18afa9"
+      "url": "https://github.com/doujie081231/VersePc2/releases/download/v2.0.2/VersePC2-macos-aarch64.zip",
+      "size": 43123662,
+      "sha256": "9bf79f741f4816c4b855404079803d9ad6b621654784d93f9b244f90b8d4f0de"
     }
   },
-  "signature": "lGS9Ipv+1sk+fJms0GqMQ0Q7KrPv+zjFaHF8dRvhWaUBZz/TZEGzGzsCgMOO0t9BMevQ0/W2L58FzY0g0IajCw=="
+  "signature": "IM5TDRD2M2pu16HzvyGoMIGWVFyvuSuZjAJgIsYcGzfMGYdm0XEd4HZD6JpkU1/R1uTFbItOnjatY5adPYbUDg=="
 }
